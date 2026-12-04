@@ -94,3 +94,63 @@ $$
 $$
 
 Note that $\rho(\omega)$ has the same form as for fermions, which means the same transformation matrix $\boldsymbol{V}_{lp}$ can be used for both statistics when transforming between IR and DLR coefficients.
+
+## DLR for the regularized Bose kernel
+
+```{note}
+The formulas above (the $\tau$ basis common to fermions and bosons, and the factor $\tanh(\beta\bar\omega_p/2)$ in the bosonic Matsubara basis) hold when the IR basis is built from the logistic kernel $K^\mathrm{L}$.
+For the (deprecated) `RegularizedBoseKernel`, they cannot be reused verbatim: the bosonic regularizer $\tanh(\beta\omega/2)$ is replaced by $\omega$, up to the coefficient normalization convention described below.
+```
+
+For bosons, the regularized Bose kernel (denoted $K^\mathrm{B}$ in {ref}`regularization-of-the-bosonic-kernel`; written $K^\mathrm{reg}$ here)
+
+$$
+K^\mathrm{reg}(\tau, \omega) = \omega \frac{e^{-\tau\omega}}{1 - e^{-\beta\omega}}
+= K^\mathrm{L}(\tau, \omega)\,\frac{\omega}{\tanh(\beta\omega/2)}
+$$
+
+is used together with the modified spectral function
+
+$$
+\rho'(\omega) = \frac{A(\omega)}{\omega}.
+$$
+
+The DLR models $\rho'$ as a sum of delta functions at the poles $\bar{\omega}_p$,
+
+$$
+\rho'(\omega) = \sum_{p=1}^L d_p\, \delta(\omega - \bar{\omega}_p),
+$$
+
+which gives
+
+$$
+G(\tau) = -\sum_{p=1}^L d_p\, K^\mathrm{reg}(\tau, \bar{\omega}_p)
+= -\sum_{p=1}^L d_p\, \bar{\omega}_p \frac{e^{-\tau\bar{\omega}_p}}{1 - e^{-\beta\bar{\omega}_p}}
+$$
+
+for $0 < \tau < \beta$, and
+
+$$
+G(\mathrm{i}\nu_n) = \sum_{p=1}^L \frac{d_p\, \bar{\omega}_p}{\mathrm{i}\nu_n - \bar{\omega}_p},
+$$
+
+where $\nu_n = 2n\pi/\beta$ is a bosonic Matsubara frequency.
+In contrast to the logistic case, the $\tau$ basis functions $-K^\mathrm{reg}(\tau,\bar\omega_p)$ are specific to bosons.
+
+### Coefficient normalization in sparse-ir-rs
+
+In the current `sparse-ir-rs` implementation, the coefficients returned by the DLR/IR transform for `RegularizedBoseKernel` differ from $d_p$ by a factor of $\omega_\mathrm{max}^2$:
+
+$$
+c_p = \omega_\mathrm{max}^2\, d_p .
+$$
+
+The implementation-level basis functions are therefore
+
+$$
+U_p(\tau) = -\frac{\bar{\omega}_p}{\omega_\mathrm{max}^2} \frac{e^{-\tau\bar{\omega}_p}}{1 - e^{-\beta\bar{\omega}_p}},
+\qquad
+\hat{U}_p(\mathrm{i}\nu_n) = \frac{\bar{\omega}_p/\omega_\mathrm{max}^2}{\mathrm{i}\nu_n - \bar{\omega}_p},
+$$
+
+so that $G(\tau) = \sum_p U_p(\tau) c_p$ and $G(\mathrm{i}\nu_n) = \sum_p \hat{U}_p(\mathrm{i}\nu_n) c_p$.
