@@ -99,7 +99,7 @@ Note that $\rho(\omega)$ has the same form as for fermions, which means the same
 
 ```{note}
 The formulas above (the $\tau$ basis common to fermions and bosons, and the factor $\tanh(\beta\bar\omega_p/2)$ in the bosonic Matsubara basis) hold when the IR basis is built from the logistic kernel $K^\mathrm{L}$.
-For the (deprecated) `RegularizedBoseKernel`, they cannot be reused verbatim: the bosonic regularizer $\tanh(\beta\omega/2)$ is replaced by $\omega$, up to the coefficient normalization convention described below.
+For the (deprecated) `RegularizedBoseKernel`, they cannot be reused verbatim: the bosonic regularizer $\tanh(\beta\omega/2)$ is replaced by $\omega$.
 ```
 
 For bosons, the regularized Bose kernel (denoted $K^\mathrm{B}$ in {ref}`regularization-of-the-bosonic-kernel`; written $K^\mathrm{reg}$ here)
@@ -137,20 +137,15 @@ $$
 where $\nu_n = 2n\pi/\beta$ is a bosonic Matsubara frequency.
 In contrast to the logistic case, the $\tau$ basis functions $-K^\mathrm{reg}(\tau,\bar\omega_p)$ are specific to bosons.
 
-### Coefficient normalization in sparse-ir-rs
+### Basis functions in the sparse-ir-rs implementation
 
-In the current `sparse-ir-rs` implementation, the coefficients returned by the DLR/IR transform for `RegularizedBoseKernel` differ from $d_p$ by a factor of $\omega_\mathrm{max}^2$:
-
-$$
-c_p = \omega_\mathrm{max}^2\, d_p .
-$$
-
-The implementation-level basis functions are therefore
+In `sparse-ir-rs` the pole weight of the DLR for `RegularizedBoseKernel` is the regularizer of the kernel, $w_p = \bar{\omega}_p$.
+The coefficients returned by the DLR/IR transform are therefore exactly the $d_p$ above (no extra factor of $\omega_\mathrm{max}$), and the implementation-level basis functions are
 
 $$
-U_p(\tau) = -\frac{\bar{\omega}_p}{\omega_\mathrm{max}^2} \frac{e^{-\tau\bar{\omega}_p}}{1 - e^{-\beta\bar{\omega}_p}},
+U_p(\tau) = -K^\mathrm{reg}(\tau, \bar{\omega}_p) = -\frac{\bar{\omega}_p\, e^{-\tau\bar{\omega}_p}}{1 - e^{-\beta\bar{\omega}_p}},
 \qquad
-\hat{U}_p(\mathrm{i}\nu_n) = \frac{\bar{\omega}_p/\omega_\mathrm{max}^2}{\mathrm{i}\nu_n - \bar{\omega}_p},
+\hat{U}_p(\mathrm{i}\nu_n) = \frac{\bar{\omega}_p}{\mathrm{i}\nu_n - \bar{\omega}_p},
 $$
 
-so that $G(\tau) = \sum_p U_p(\tau) c_p$ and $G(\mathrm{i}\nu_n) = \sum_p \hat{U}_p(\mathrm{i}\nu_n) c_p$.
+so that $G(\tau) = \sum_p U_p(\tau) d_p$ and $G(\mathrm{i}\nu_n) = \sum_p \hat{U}_p(\mathrm{i}\nu_n) d_p$.
