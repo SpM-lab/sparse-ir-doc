@@ -297,6 +297,10 @@ document.write(`
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fermions">Fermions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bosons">Bosons</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dlr-for-the-regularized-bose-kernel">DLR for the regularized Bose kernel</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#basis-functions-in-the-sparse-ir-rs-implementation">Basis functions in the sparse-ir-rs implementation</a></li>
+</ul>
+</li>
 </ul>
             </nav>
         </div>
@@ -394,6 +398,55 @@ G(\mathrm{i}\nu) = \sum_{p=1}^L \hat{u}_p(\mathrm{i}\nu) c_p.
 \]</div>
 <p>Note that <span class="math notranslate nohighlight">\(\rho(\omega)\)</span> has the same form as for fermions, which means the same transformation matrix <span class="math notranslate nohighlight">\(\boldsymbol{V}_{lp}\)</span> can be used for both statistics when transforming between IR and DLR coefficients.</p>
 </section>
+<section id="dlr-for-the-regularized-bose-kernel">
+<h2>DLR for the regularized Bose kernel<a class="headerlink" href="#dlr-for-the-regularized-bose-kernel" title="Link to this heading">#</a></h2>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The formulas above (the <span class="math notranslate nohighlight">\(\tau\)</span> basis common to fermions and bosons, and the factor <span class="math notranslate nohighlight">\(\tanh(\beta\bar\omega_p/2)\)</span> in the bosonic Matsubara basis) hold when the IR basis is built from the logistic kernel <span class="math notranslate nohighlight">\(K^\mathrm{L}\)</span>.
+For the (deprecated) <code class="docutils literal notranslate"><span class="pre">RegularizedBoseKernel</span></code>, they cannot be reused verbatim: the bosonic regularizer <span class="math notranslate nohighlight">\(\tanh(\beta\omega/2)\)</span> is replaced by <span class="math notranslate nohighlight">\(\omega\)</span>.</p>
+</div>
+<p>For bosons, the regularized Bose kernel (denoted <span class="math notranslate nohighlight">\(K^\mathrm{B}\)</span> in <a class="reference internal" href="greens_function.html#regularization-of-the-bosonic-kernel"><span class="std std-ref">Regularization of the bosonic kernel</span></a>; written <span class="math notranslate nohighlight">\(K^\mathrm{reg}\)</span> here)</p>
+<div class="math notranslate nohighlight">
+\[
+K^\mathrm{reg}(\tau, \omega) = \omega \frac{e^{-\tau\omega}}{1 - e^{-\beta\omega}}
+= K^\mathrm{L}(\tau, \omega)\,\frac{\omega}{\tanh(\beta\omega/2)}
+\]</div>
+<p>is used together with the modified spectral function</p>
+<div class="math notranslate nohighlight">
+\[
+\rho'(\omega) = \frac{A(\omega)}{\omega}.
+\]</div>
+<p>The DLR models <span class="math notranslate nohighlight">\(\rho'\)</span> as a sum of delta functions at the poles <span class="math notranslate nohighlight">\(\bar{\omega}_p\)</span>,</p>
+<div class="math notranslate nohighlight">
+\[
+\rho'(\omega) = \sum_{p=1}^L d_p\, \delta(\omega - \bar{\omega}_p),
+\]</div>
+<p>which gives</p>
+<div class="math notranslate nohighlight">
+\[
+G(\tau) = -\sum_{p=1}^L d_p\, K^\mathrm{reg}(\tau, \bar{\omega}_p)
+= -\sum_{p=1}^L d_p\, \bar{\omega}_p \frac{e^{-\tau\bar{\omega}_p}}{1 - e^{-\beta\bar{\omega}_p}}
+\]</div>
+<p>for <span class="math notranslate nohighlight">\(0 &lt; \tau &lt; \beta\)</span>, and</p>
+<div class="math notranslate nohighlight">
+\[
+G(\mathrm{i}\nu_n) = \sum_{p=1}^L \frac{d_p\, \bar{\omega}_p}{\mathrm{i}\nu_n - \bar{\omega}_p},
+\]</div>
+<p>where <span class="math notranslate nohighlight">\(\nu_n = 2n\pi/\beta\)</span> is a bosonic Matsubara frequency.
+In contrast to the logistic case, the <span class="math notranslate nohighlight">\(\tau\)</span> basis functions <span class="math notranslate nohighlight">\(-K^\mathrm{reg}(\tau,\bar\omega_p)\)</span> are specific to bosons.</p>
+<section id="basis-functions-in-the-sparse-ir-rs-implementation">
+<h3>Basis functions in the sparse-ir-rs implementation<a class="headerlink" href="#basis-functions-in-the-sparse-ir-rs-implementation" title="Link to this heading">#</a></h3>
+<p>In <code class="docutils literal notranslate"><span class="pre">sparse-ir-rs</span></code> the pole weight of the DLR for <code class="docutils literal notranslate"><span class="pre">RegularizedBoseKernel</span></code> is the regularizer of the kernel, <span class="math notranslate nohighlight">\(w_p = \bar{\omega}_p\)</span>.
+The coefficients returned by the DLR/IR transform are therefore exactly the <span class="math notranslate nohighlight">\(d_p\)</span> above (no extra factor of <span class="math notranslate nohighlight">\(\omega_\mathrm{max}\)</span>), and the implementation-level basis functions are</p>
+<div class="math notranslate nohighlight">
+\[
+U_p(\tau) = -K^\mathrm{reg}(\tau, \bar{\omega}_p) = -\frac{\bar{\omega}_p\, e^{-\tau\bar{\omega}_p}}{1 - e^{-\beta\bar{\omega}_p}},
+\qquad
+\hat{U}_p(\mathrm{i}\nu_n) = \frac{\bar{\omega}_p}{\mathrm{i}\nu_n - \bar{\omega}_p},
+\]</div>
+<p>so that <span class="math notranslate nohighlight">\(G(\tau) = \sum_p U_p(\tau) d_p\)</span> and <span class="math notranslate nohighlight">\(G(\mathrm{i}\nu_n) = \sum_p \hat{U}_p(\mathrm{i}\nu_n) d_p\)</span>.</p>
+</section>
+</section>
 </section>
 
     <script type="text/x-thebe-config">
@@ -467,6 +520,10 @@ G(\mathrm{i}\nu) = \sum_{p=1}^L \hat{u}_p(\mathrm{i}\nu) c_p.
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fermions">Fermions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bosons">Bosons</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dlr-for-the-regularized-bose-kernel">DLR for the regularized Bose kernel</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#basis-functions-in-the-sparse-ir-rs-implementation">Basis functions in the sparse-ir-rs implementation</a></li>
+</ul>
+</li>
 </ul>
   </nav></div>
 
