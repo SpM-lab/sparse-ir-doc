@@ -17,7 +17,7 @@ The singular-value figure and the IR size table are computed when this page is b
 ```{admonition} Status: text and citation audit complete, comparison figure and drivers pending
 :class: warning
 This text follows the research notes vetted in [SpM-lab/sparse-ir-doc#6](https://github.com/SpM-lab/sparse-ir-doc/issues/6) and the primary-source citation audit in [SpM-lab/sparse-ir-doc#13](https://github.com/SpM-lab/sparse-ir-doc/issues/13).
-The error-versus-size comparison figure and reproducible size drivers are still pending (marked **TODO** in the Sizes section and listed at the end).
+The error-versus-size comparison figure and reproducible size drivers are still pending (marked **TODO** in the Sizes section and listed at the end), and cross-repository placement links remain tracked in #13.
 ```
 
 ## The common idea
@@ -54,7 +54,7 @@ The coefficient relation $g_l = -s_l \rho_l$ is Eq. 12 of that paper.
 The singular value decomposition of $K$ had long been used in analytic continuation {cite:p}`Creffield:1995,Gunnarsson:2010` ([arXiv:cond-mat/9501119](https://arxiv.org/abs/cond-mat/9501119), Eqs. 1–6; [arXiv:1012.5934](https://arxiv.org/abs/1012.5934), Sec. III B).
 What was new was to use the left singular functions as a compact basis for the imaginary-time dependence of Green's functions, built from the kernel itself rather than chosen generically.
 Legendre polynomials {cite:p}`Boehnke:2011dd` are recovered in the limit $\Lambda = \beta\omega_\mathrm{max} \to 0$ (Sec. II, Appendix B, Fig. 7), and IR coefficients decay faster than Legendre coefficients (Sec. III B, Fig. 3; Sec. III D, Fig. 5).
-In the demonstrated mixed-representation QMC example at $\beta = 100$ and $\omega_m = 0$, 10 ($\Lambda = 500$) or 20 ($\Lambda = 10^4$) IR functions replace 50 Legendre functions, and the measurement at $\Lambda = 500$ is about $24\times$ faster (Sec. III D, Eq. 18, Figs. 5–6); this is one example, not a universal speedup.
+In the demonstrated mixed-representation QMC example at $\beta = 100$ and $\omega_m = 0$ (Sec. III D, Eq. 18), 10 IR functions at $\Lambda = 500$ or 20 at $\Lambda = 10^4$ replace 50 Legendre functions (Fig. 5), and for $\Lambda = 500$ the measurement is about $24\times$ faster than with 50 Legendre functions (Fig. 6, which also plots the $\Lambda = 10^4$ timing with 20 functions); this is one example, not a universal speedup.
 In the same year {cite:t}`Otsuki:2017er` ([arXiv:1702.03056](https://arxiv.org/abs/1702.03056), [DOI](https://doi.org/10.1103/PhysRevE.95.061302), Sec. II B–C, Eqs. 6, 9–10) combined the SVD with $L_1$ regularization for analytic continuation, the origin of the SpM method.
 
 Not in the 2017 IR paper: an explicit $\log\Lambda$ scaling, discrete poles, and sampling points.
@@ -227,7 +227,7 @@ It is an extra step, not an impossibility.
 {cite:t}`Kaltak2020` ([arXiv:1909.01740](https://arxiv.org/abs/1909.01740), [DOI](https://doi.org/10.1103/PhysRevB.101.205145)) construct optimized imaginary-time and imaginary-frequency quadrature grids, almost-isometric subspaces and time–frequency transformations for specified function families.
 Their construction treats general correlation functions that are analytic away from the real axis and decay as $O(1/z)$ or faster, including $G$ and $G\Sigma$ (Sec. IV A), so it is not restricted to one particular integral.
 The convergence estimate quoted in that paper is $6.7\log(2+N)\exp(-\pi\sqrt{2N})$ for the $\tau$-domain minimax problem IC on $[1, R_N]$ (Sec. III A, Table I); similar rates for the other problems are numerical observations (Sec. III A and Sec. VII).
-For the RPA and GW examples on Si and SrVO$_3$, 16 or more points (roughly 15–20 points) give absolute grand-potential errors of order $1~\mu\mathrm{eV}$ (Sec. VII A–B, Figs. 7–10); this is not a universal $10^{-6}$ relative accuracy for $G$.
+For the RPA and GW examples on Si and SrVO$_3$, 16 or more quadrature points give absolute grand-potential errors of order $1~\mu\mathrm{eV}$ (Sec. VII A–B, Figs. 7–10); this is not a universal $10^{-6}$ relative accuracy for $G$.
 The paper cites the IR and sparse sampling in the introduction (Sec. I) and notes a close connection to the IR basis while stating that the connection to $\varepsilon$-isometric subspaces is not immediately evident (Sec. III C).
 IR and DLR provide one data-independent space with sampling points for any $G$ of the given statistics and $\Lambda$; minimax grids are optimized for the specified family of functions and sums and can use fewer points for that task.
 We are not aware of a systematic head-to-head comparison, so this page does not rank them.
