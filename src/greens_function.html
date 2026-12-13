@@ -438,7 +438,7 @@ K(\tau, \omega) = \frac{e^{-\tau\omega}}{1-e^{-\beta\omega}} \sim \frac{1}{\beta
 There are two common approaches:</p>
 <section id="method-1-logistic-kernel-with-modified-spectral-function">
 <h3>Method 1: Logistic kernel with modified spectral function<a class="headerlink" href="#method-1-logistic-kernel-with-modified-spectral-function" title="Link to this heading">#</a></h3>
-<p>This approach, introduced in <span id="id2">[<a class="reference internal" href="additional_material.html#id51" title="Jason Kaye, Kun Chen, and Olivier Parcollet. Discrete lehmann representation of imaginary time green's functions. Phys. Rev. B, 105:235115, Jun 2022. URL: https://link.aps.org/doi/10.1103/PhysRevB.105.235115, doi:10.1103/PhysRevB.105.235115.">Kaye <em>et al.</em>, 2022</a>]</span>, uses the <strong>logistic kernel</strong> for both fermions and bosons:</p>
+<p>This approach, introduced in <span id="id2">[<a class="reference internal" href="additional_material.html#id51" title="Jason Kaye, Kun Chen, and Olivier Parcollet. Discrete lehmann representation of imaginary time green's functions. Phys. Rev. B, 105:235115, Jun 2022. URL: https://link.aps.org/doi/10.1103/PhysRevB.105.235115, arXiv:2107.13094, doi:10.1103/PhysRevB.105.235115.">Kaye <em>et al.</em>, 2022</a>]</span>, uses the <strong>logistic kernel</strong> for both fermions and bosons:</p>
 <div class="math notranslate nohighlight" id="equation-kl">
 <span class="eqno">(2)<a class="headerlink" href="#equation-kl" title="Link to this equation">#</a></span>\[
 K^\mathrm{L}(\tau, \omega) =  \frac{e^{-\tau\omega}}{1+e^{-\beta\omega}}.
@@ -465,7 +465,7 @@ It is the default kernel of the libraries for both statistics.</p>
 </section>
 <section id="method-2-regularized-bose-kernel-deprecated">
 <h3>Method 2: Regularized Bose kernel (deprecated)<a class="headerlink" href="#method-2-regularized-bose-kernel-deprecated" title="Link to this heading">#</a></h3>
-<p>This approach, used in <span id="id3">[<a class="reference internal" href="additional_material.html#id24" title="Hiroshi Shinaoka, Junya Otsuki, Masayuki Ohzeki, and Kazuyoshi Yoshimi. Compressing Green's function using intermediate representation between imaginary-time and real-frequency domains. Physical Review B, 96(3):035147 – 8, 07 2017. URL: https://journals.aps.org/prb/pdf/10.1103/PhysRevB.96.035147, doi:10.1103/physrevb.96.035147.">Shinaoka <em>et al.</em>, 2017</a>]</span>, introduces a <strong>regularized bosonic kernel</strong>:</p>
+<p>This approach, used in <span id="id3">[<a class="reference internal" href="additional_material.html#id24" title="Hiroshi Shinaoka, Junya Otsuki, Masayuki Ohzeki, and Kazuyoshi Yoshimi. Compressing Green's function using intermediate representation between imaginary-time and real-frequency domains. Physical Review B, 96(3):035147 – 8, 07 2017. URL: https://journals.aps.org/prb/pdf/10.1103/PhysRevB.96.035147, arXiv:1702.03054, doi:10.1103/physrevb.96.035147.">Shinaoka <em>et al.</em>, 2017</a>]</span>, introduces a <strong>regularized bosonic kernel</strong>:</p>
 <div class="math notranslate nohighlight" id="equation-kreg">
 <span class="eqno">(3)<a class="headerlink" href="#equation-kreg" title="Link to this equation">#</a></span>\[
 K^\mathrm{B}(\tau, \omega) = \omega \cdot \frac{e^{-\tau\omega}}{1-e^{-\beta\omega}}.
@@ -479,7 +479,7 @@ The Lehmann representation becomes</p>
 G(\tau)= - \int_{-\infty}^\infty\dd{\omega} K^\mathrm{B}(\tau,\omega) \rho'(\omega),
 \]</div>
 <p>where <span class="math notranslate nohighlight">\(\rho'(\omega) = A(\omega)/\omega\)</span> is the modified spectral function.</p>
-<p><strong>Basis size</strong>: As shown in <span id="id5">[<a class="reference internal" href="additional_material.html#id24" title="Hiroshi Shinaoka, Junya Otsuki, Masayuki Ohzeki, and Kazuyoshi Yoshimi. Compressing Green's function using intermediate representation between imaginary-time and real-frequency domains. Physical Review B, 96(3):035147 – 8, 07 2017. URL: https://journals.aps.org/prb/pdf/10.1103/PhysRevB.96.035147, doi:10.1103/physrevb.96.035147.">Shinaoka <em>et al.</em>, 2017</a>]</span>, the number of basis functions grows only logarithmically with <span class="math notranslate nohighlight">\(\Lambda = \beta\wmax\)</span>.
+<p><strong>Basis size</strong>: As shown in <span id="id5">[<a class="reference internal" href="additional_material.html#id24" title="Hiroshi Shinaoka, Junya Otsuki, Masayuki Ohzeki, and Kazuyoshi Yoshimi. Compressing Green's function using intermediate representation between imaginary-time and real-frequency domains. Physical Review B, 96(3):035147 – 8, 07 2017. URL: https://journals.aps.org/prb/pdf/10.1103/PhysRevB.96.035147, arXiv:1702.03054, doi:10.1103/physrevb.96.035147.">Shinaoka <em>et al.</em>, 2017</a>]</span>, the number of basis functions grows only logarithmically with <span class="math notranslate nohighlight">\(\Lambda = \beta\wmax\)</span>.
 The same holds for the logistic kernel of Method 1, so this is not an advantage of this kernel.</p>
 <p><strong>Note</strong>: The physical spectral function <span class="math notranslate nohighlight">\(A(\omega)\)</span> must vanish at least linearly at <span class="math notranslate nohighlight">\(\omega = 0\)</span> for the integral to converge.</p>
 </section>
