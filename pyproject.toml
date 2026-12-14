@@ -1,7 +1,7 @@
 [project]
 name = "sparse-ir-doc"
 version = "0.1.0"
-requires-python = ">=3.13"
+requires-python = ">=3.11"  # floor of locked numpy 2.3.5, scipy 1.16.3, ipython 9.8.0, contourpy 1.3.3
 dependencies = [
     "jupyter-book<2.0",
     "jupytext",
