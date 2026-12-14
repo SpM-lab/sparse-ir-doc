@@ -1,6 +1,7 @@
 [project]
 name = "sparse-ir-doc"
 version = "0.1.0"
+requires-python = ">=3.11"  # floor of locked numpy 2.3.5, scipy 1.16.3, ipython 9.8.0, contourpy 1.3.3
 dependencies = [
     "jupyter-book<2.0",
     "jupytext",
@@ -8,4 +9,7 @@ dependencies = [
     "ghp-import",
     "jupyterlab",
     "sparse-ir>=2.0.0a6",
+    "pydlr>=1.0.1",
+    "mini-pole>=0.7",
+    "kneed>=0.9.0",  # undeclared runtime dependency imported by mini-pole 0.7
 ]
