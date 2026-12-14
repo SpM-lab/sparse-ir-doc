@@ -302,10 +302,12 @@ document.write(`
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#why-the-size-grows-as-log-lambda">Why the size grows as <span class="math notranslate nohighlight">\(\log\Lambda\)</span></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sizes">Sizes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sizes">Sizes</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#reproducible-error-versus-size-comparison">Reproducible error-versus-size comparison</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#properties-and-when-to-use-which">Properties and when to use which</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#related-approach-minimax-grids">Related approach: minimax grids</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#open-items">Open items</a></li>
 </ul>
             </nav>
         </div>
@@ -320,12 +322,7 @@ document.write(`
   <section class="tex2jax_ignore mathjax_ignore" id="ir-dlr-and-minipole-history-and-comparison">
 <h1>IR, DLR and MiniPole: history and comparison<a class="headerlink" href="#ir-dlr-and-minipole-history-and-comparison" title="Link to this heading">#</a></h1>
 <p>This page explains how the intermediate representation (IR), the discrete Lehmann representation (DLR) and the minimal pole representation (MiniPole) are related, where each came from, and what each is convenient for.
-The singular-value figure and the IR size table are computed when this page is built, using the released <code class="docutils literal notranslate"><span class="pre">sparse-ir</span></code> Python package.</p>
-<div class="warning admonition">
-<p class="admonition-title">Status: text and citation audit complete, comparison figure and drivers pending</p>
-<p>This text follows the research notes vetted in <a class="reference external" href="https://github.com/SpM-lab/sparse-ir-doc/issues/6">SpM-lab/sparse-ir-doc#6</a> and the primary-source citation audit in <a class="reference external" href="https://github.com/SpM-lab/sparse-ir-doc/issues/13">SpM-lab/sparse-ir-doc#13</a>.
-The error-versus-size comparison figure and reproducible size drivers are still pending (marked <strong>TODO</strong> in the Sizes section and listed at the end), and cross-repository placement links remain tracked in #13.</p>
-</div>
+The singular-value figure and the IR size table are computed when this page is built using the released <code class="docutils literal notranslate"><span class="pre">sparse-ir</span></code> Python package; the error-versus-size comparison figure and achieved-error tables in the Sizes section are produced by the reproducible driver <code class="docutils literal notranslate"><span class="pre">scripts/compare_sizes.py</span></code> (with its full numerical output recorded in <code class="docutils literal notranslate"><span class="pre">scripts/compare_sizes.json</span></code>) using the packages pinned in <code class="docutils literal notranslate"><span class="pre">uv.lock</span></code>.</p>
 <section id="the-common-idea">
 <h2>The common idea<a class="headerlink" href="#the-common-idea" title="Link to this heading">#</a></h2>
 <p>For fermions, the imaginary-time Green’s function is related to the spectral function by</p>
@@ -533,18 +530,262 @@ The same counts are reproduced by the released <code class="docutils literal not
 For example, <span id="id28">Kaye <em>et al.</em> [<a class="reference internal" href="additional_material.html#id51" title="Jason Kaye, Kun Chen, and Olivier Parcollet. Discrete lehmann representation of imaginary time green's functions. Phys. Rev. B, 105:235115, Jun 2022. URL: https://link.aps.org/doi/10.1103/PhysRevB.105.235115, arXiv:2107.13094, doi:10.1103/PhysRevB.105.235115.">2022</a>]</span> (<a class="reference external" href="https://arxiv.org/abs/2107.13094">arXiv:2107.13094</a>, Fig. 8) report 91 IR functions and 96 DLR poles at <span class="math notranslate nohighlight">\(\Lambda = 10^4\)</span>, <span class="math notranslate nohighlight">\(\varepsilon = 10^{-14}\)</span>; this is one parameter point, not a universal ordering.
 The SVD is optimal for its own norm and truncation criterion, whereas the DLR trades some compactness for an explicit pole form.
 MiniPole is not a basis and cannot be compared in the same way: its number of poles depends on the function being fitted and on the tolerance, and it is often much smaller for smooth spectra.</p>
-<div class="warning admonition">
-<p class="admonition-title">TODO: reproducible size comparison</p>
-<p>The independent ID-based DLR builder is not in any released crate — <code class="docutils literal notranslate"><span class="pre">sparse-ir</span></code> 0.9/0.10 build the DLR from an IR basis — so a published IR-versus-DLR size table would mix a released IR column with a development-only DLR column.
-An exploratory run against a development snapshot of <code class="docutils literal notranslate"><span class="pre">sparse-ir-rs</span></code> (<code class="docutils literal notranslate"><span class="pre">main</span></code> at <code class="docutils literal notranslate"><span class="pre">322b418</span></code>) found the IR and DLR sizes agreeing within a few functions at similar achieved errors on a random 400-pole spectrum, with the DLR rank equal to or below the IR size at some points.
-Those numbers are not quoted here as published values.
-Before a table is added, commit small drivers with a lockfile, the exact command, seed, <span class="math notranslate nohighlight">\(\beta\)</span>, <span class="math notranslate nohighlight">\(\omega_\mathrm{max}\)</span>, tolerance, fit nodes, evaluation grid and error normalization; use one shared test function for IR, DLR and MiniPole; and report achieved errors in both <span class="math notranslate nohighlight">\(\tau\)</span> and <span class="math notranslate nohighlight">\(i\nu\)</span>, with a defined denominator.
-For MiniPole, label the DLR-accelerated variant and report its contour domain separately from the evaluation domain.</p>
+<section id="reproducible-error-versus-size-comparison">
+<h3>Reproducible error-versus-size comparison<a class="headerlink" href="#reproducible-error-versus-size-comparison" title="Link to this heading">#</a></h3>
+<p>Released <code class="docutils literal notranslate"><span class="pre">sparse-ir</span></code> (Rust crates <code class="docutils literal notranslate"><span class="pre">0.9</span></code>/<code class="docutils literal notranslate"><span class="pre">0.10</span></code> and Python <code class="docutils literal notranslate"><span class="pre">sparse-ir</span></code> 2.1.4 / <code class="docutils literal notranslate"><span class="pre">pylibsparseir</span></code> 0.9.0) constructs its DLR from the IR basis rather than by independent interpolative decomposition, so the independent ID-based DLR curve and tables below use the released <code class="docutils literal notranslate"><span class="pre">pydlr</span></code> 1.0.1 (<code class="docutils literal notranslate"><span class="pre">libdlr</span></code> <span id="id29">[<a class="reference internal" href="additional_material.html#id54" title="Jason Kaye, Kun Chen, and Hugo U. R. Strand. Libdlr: efficient imaginary time calculations using the discrete lehmann representation. Comput. Phys. Commun., 280:108458, 2022. doi:10.1016/j.cpc.2022.108458.">Kaye <em>et al.</em>, 2022</a>]</span>) package alongside <code class="docutils literal notranslate"><span class="pre">sparse-ir</span></code> 2.1.4 and <code class="docutils literal notranslate"><span class="pre">mini-pole</span></code> 0.7 (together with its undeclared runtime dependency <code class="docutils literal notranslate"><span class="pre">kneed</span></code> 0.9.0), as pinned in <code class="docutils literal notranslate"><span class="pre">uv.lock</span></code> at this snapshot.
+All numbers (recorded in <code class="docutils literal notranslate"><span class="pre">scripts/compare_sizes.json</span></code>) and the figure below are reproduced by running:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span>run<span class="w"> </span>--frozen<span class="w"> </span>python<span class="w"> </span>scripts/compare_sizes.py
+</pre></div>
 </div>
-<div class="warning admonition">
-<p class="admonition-title">TODO: figure — error versus size</p>
-<p>The planned second figure (error versus basis or pole size for IR, DLR and MiniPole on the same test function) is deferred until the drivers above exist.</p>
+<p>Running <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">--frozen</span> <span class="pre">python</span> <span class="pre">scripts/compare_sizes.py</span> <span class="pre">--check</span></code> re-runs the benchmark without modifying tracked files and requires identical package versions, exact sizes, and tight agreement in achieved errors with <code class="docutils literal notranslate"><span class="pre">scripts/compare_sizes.json</span></code>, so it can also exit nonzero with the same <code class="docutils literal notranslate"><span class="pre">uv.lock</span></code> on a different BLAS/LAPACK library or CPU architecture, such as a Linux x86_64 OpenBLAS run that selects slightly different pivoted-QR (<code class="docutils literal notranslate"><span class="pre">pydlr</span></code>) or ESPRIT (<code class="docutils literal notranslate"><span class="pre">mini-pole</span></code>) sizes.
+The committed numbers in <code class="docutils literal notranslate"><span class="pre">scripts/compare_sizes.json</span></code> (and the figure and tables below) come from the macOS arm64 run of <code class="docutils literal notranslate"><span class="pre">scripts/compare_sizes.py</span></code>; exact pivoted-QR (<code class="docutils literal notranslate"><span class="pre">pydlr</span></code>) and ESPRIT (<code class="docutils literal notranslate"><span class="pre">mini-pole</span></code>) sizes and achieved errors shift slightly with BLAS/LAPACK library and CPU architecture (typically by <span class="math notranslate nohighlight">\(\pm 1\)</span> pole/rank while preserving the same qualitative curves and order-of-magnitude errors).</p>
+<p><strong>Shared test problem and evaluation protocol.</strong>
+All four methods approximate the same fermionic Green’s function generated from <span class="math notranslate nohighlight">\(N_\mathrm{poles} = 400\)</span> real poles <span class="math notranslate nohighlight">\(\omega_k \sim \mathrm{Uniform}(-0.95\,\omega_\mathrm{max}, 0.95\,\omega_\mathrm{max})\)</span> with positive weights <span class="math notranslate nohighlight">\(c_k \sim \mathrm{Exp}(1)\)</span> normalized to <span class="math notranslate nohighlight">\(\sum_k c_k = 1\)</span>, using <code class="docutils literal notranslate"><span class="pre">numpy.random.default_rng(42)</span></code> at <span class="math notranslate nohighlight">\(\beta = 1000\)</span>, <span class="math notranslate nohighlight">\(\omega_\mathrm{max} = 1\)</span> (<span class="math notranslate nohighlight">\(\Lambda = 1000\)</span>).
+Achieved errors are measured on the same two evaluation grids:</p>
+<ul class="simple">
+<li><p><strong>Imaginary time (<span class="math notranslate nohighlight">\(\mathcal{T}_\mathrm{eval}\)</span>):</strong> 2001 uniform points on <span class="math notranslate nohighlight">\([0, \beta]\)</span>, normalized by <span class="math notranslate nohighlight">\(\|G(\tau)\|_\infty = \max_{\tau \in \mathcal{T}_\mathrm{eval}} |G(\tau)| \approx 0.508549\)</span>.</p></li>
+<li><p><strong>Matsubara frequency (<span class="math notranslate nohighlight">\(\mathcal{N}_\mathrm{eval}\)</span>):</strong> 1000 symmetric odd reduced frequencies <span class="math notranslate nohighlight">\(n = \pm(2m+1)\)</span> (<span class="math notranslate nohighlight">\(m \in \{0,\dots,199\}\)</span> plus log-spaced <span class="math notranslate nohighlight">\(m \in [200, 10000]\)</span>, covering <span class="math notranslate nohighlight">\(|n| \le 20001\)</span>, <span class="math notranslate nohighlight">\(|\nu| \le 62.83\)</span>), normalized by <span class="math notranslate nohighlight">\(\|G(\mathrm{i}\nu)\|_\infty = \max_{n \in \mathcal{N}_\mathrm{eval}} |G(\mathrm{i}\nu_n)| \approx 3.534333\)</span>.</p></li>
+</ul>
+<p><strong>Fit nodes and MiniPole contour domains.</strong></p>
+<ul class="simple">
+<li><p><strong>IR (<code class="docutils literal notranslate"><span class="pre">sparse-ir</span></code> 2.1.4):</strong> fitted on the default <code class="docutils literal notranslate"><span class="pre">TauSampling</span></code> nodes (the <span class="math notranslate nohighlight">\(L\)</span> roots of <span class="math notranslate nohighlight">\(U_L(\tau)\)</span>, the first singular function beyond the <span class="math notranslate nohighlight">\(L\)</span>-function basis — the current library default documented in <a class="reference internal" href="sparse_sampling_py.html"><span class="std std-doc">Sparse sampling</span></a>, distinct from the original <span class="math notranslate nohighlight">\(U_{N-1}\)</span>-midpoint recipe in <span id="id30">Li <em>et al.</em> [<a class="reference internal" href="additional_material.html#id3" title="Jia Li, Markus Wallerberger, Naoya Chikano, Chia-Nan Yeh, Emanuel Gull, and Hiroshi Shinaoka. Sparse sampling approach to efficient ab initio calculations at finite temperature. Physical Review B, 101(3):035144, 01 2020. arXiv:1908.07575, doi:10.1103/physrevb.101.035144.">2020</a>]</span>); the driver also reports <code class="docutils literal notranslate"><span class="pre">MatsubaraSampling</span></code> fits and the IR-derived <code class="docutils literal notranslate"><span class="pre">DiscreteLehmannRepresentation</span></code> (same size <span class="math notranslate nohighlight">\(L\)</span>, comparable errors).</p></li>
+<li><p><strong>DLR (ID, <code class="docutils literal notranslate"><span class="pre">pydlr</span></code> 1.0.1):</strong> fitted on the <span class="math notranslate nohighlight">\(r\)</span> ID-selected imaginary-time nodes; the driver also reports ID Matsubara-node fits.</p></li>
+<li><p><strong>MiniPole (direct, <code class="docutils literal notranslate"><span class="pre">mini-pole</span></code> 0.7 <code class="docutils literal notranslate"><span class="pre">MiniPole</span></code>):</strong> fitted on the uniform positive Matsubara grid <span class="math notranslate nohighlight">\(m = 0,\dots,999\)</span> (<span class="math notranslate nohighlight">\(n \in \{1,\dots,1999\}\)</span>, <code class="docutils literal notranslate"><span class="pre">n0=0</span></code>, <code class="docutils literal notranslate"><span class="pre">symmetry=False</span></code>, <code class="docutils literal notranslate"><span class="pre">err_type=&quot;abs&quot;</span></code>), so its contour domain is <span class="math notranslate nohighlight">\([\mathrm{i}\nu_0, \mathrm{i}\nu_{999}]\)</span> (<span class="math notranslate nohighlight">\(\nu \in [3.14\times 10^{-3}, 6.28]\)</span>), ten times narrower than the evaluation domain <span class="math notranslate nohighlight">\(|\nu| \le 62.83\)</span>.</p></li>
+<li><p><strong>MiniPoleDLR (DLR-accelerated, <code class="docutils literal notranslate"><span class="pre">mini-pole</span></code> 0.7 <code class="docutils literal notranslate"><span class="pre">MiniPoleDLR</span></code>):</strong> takes the <code class="docutils literal notranslate"><span class="pre">pydlr</span></code> <span class="math notranslate nohighlight">\(\varepsilon = 10^{-14}\)</span> real-pole representation (<span class="math notranslate nohighlight">\(r = 68\)</span> poles) as input, with conformal-map contour domain <span class="math notranslate nohighlight">\([\mathrm{i}\nu_0, \mathrm{i}\nu_{1000}]\)</span> (<span class="math notranslate nohighlight">\(\nu \in [3.14\times 10^{-3}, 6.29]\)</span>, <code class="docutils literal notranslate"><span class="pre">n0=0</span></code>, <code class="docutils literal notranslate"><span class="pre">nmax=1000</span></code>, <code class="docutils literal notranslate"><span class="pre">k_max=200</span></code>, <code class="docutils literal notranslate"><span class="pre">symmetry=False</span></code>, <code class="docutils literal notranslate"><span class="pre">err_type=&quot;abs&quot;</span></code>).</p></li>
+<li><p><strong>MiniPole <span class="math notranslate nohighlight">\(G(\tau)\)</span> route:</strong> both MiniPole variants extend to negative Matsubara frequencies by Hermitian symmetry <span class="math notranslate nohighlight">\(G_\mathrm{MP}(-\mathrm{i}\nu) = G_\mathrm{MP}(\mathrm{i}\nu)^*\)</span> and obtain <span class="math notranslate nohighlight">\(G_\mathrm{MP}(\tau)\)</span> by returning through a reference IR basis (<span class="math notranslate nohighlight">\(\varepsilon = 10^{-15}\)</span>, <span class="math notranslate nohighlight">\(L = 72\)</span>).</p></li>
+</ul>
+<figure class="align-default" id="fig-error-vs-size">
+<a class="reference internal image-reference" href="../_images/error_vs_size.png"><img alt="../_images/error_vs_size.png" src="../_images/error_vs_size.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-number">Fig. 1 </span><span class="caption-text">Relative <span class="math notranslate nohighlight">\(L_\infty\)</span> approximation error <span class="math notranslate nohighlight">\(\|G_\mathrm{approx} - G\|_\infty / \|G\|_\infty\)</span> versus representation size (<span class="math notranslate nohighlight">\(L\)</span> for IR, <span class="math notranslate nohighlight">\(r\)</span> for ID-DLR, <span class="math notranslate nohighlight">\(M\)</span> for MiniPole / MiniPoleDLR) on the shared 400-pole fermionic test Green’s function (<code class="docutils literal notranslate"><span class="pre">seed=42</span></code>, <span class="math notranslate nohighlight">\(\beta = 1000\)</span>, <span class="math notranslate nohighlight">\(\omega_\mathrm{max} = 1\)</span>, <span class="math notranslate nohighlight">\(\Lambda = 1000\)</span>).
+Left: imaginary time <span class="math notranslate nohighlight">\(\tau \in [0, \beta]\)</span> (2001 uniform points, denominator <span class="math notranslate nohighlight">\(\|G(\tau)\|_\infty \approx 0.508549\)</span>).
+Right: Matsubara frequency <span class="math notranslate nohighlight">\(\mathrm{i}\nu_n\)</span> (1000 symmetric odd frequencies up to <span class="math notranslate nohighlight">\(|n| = 20001\)</span>, <span class="math notranslate nohighlight">\(|\nu| \le 62.83\)</span>, denominator <span class="math notranslate nohighlight">\(\|G(\mathrm{i}\nu)\|_\infty \approx 3.534333\)</span>).
+IR (<code class="docutils literal notranslate"><span class="pre">sparse-ir</span></code> 2.1.4, <span class="math notranslate nohighlight">\(\tau\)</span>-fit, <span class="math notranslate nohighlight">\(\varepsilon \in [10^{-14}, 10^{-3}]\)</span>) and ID-based DLR (<code class="docutils literal notranslate"><span class="pre">pydlr</span></code> 1.0.1, <span class="math notranslate nohighlight">\(\tau\)</span>-fit, same <span class="math notranslate nohighlight">\(\varepsilon\)</span> sweep) follow the same qualitative exponential error-versus-size curve, within one to two decades at loose <span class="math notranslate nohighlight">\(\varepsilon\)</span>, down to <span class="math notranslate nohighlight">\(\sim 10^{-14}\)</span>.
+Data-dependent MiniPole (<code class="docutils literal notranslate"><span class="pre">mini-pole</span></code> 0.7, direct ESPRIT on <span class="math notranslate nohighlight">\(m \in [0, 999]\)</span> and DLR-accelerated <code class="docutils literal notranslate"><span class="pre">MiniPoleDLR</span></code> with contour <span class="math notranslate nohighlight">\(m \in [0, 1000]\)</span>, <code class="docutils literal notranslate"><span class="pre">k_max=200</span></code>) reaches a matched achieved error with roughly half as many complex poles as IR (factor <span class="math notranslate nohighlight">\(\approx 1.6\text{--}2.3\times\)</span>: in the committed macOS arm64 snapshot, <span class="math notranslate nohighlight">\(M = 17\)</span> versus <span class="math notranslate nohighlight">\(L \approx 28\)</span> at <span class="math notranslate nohighlight">\(\approx 4\times 10^{-6}\)</span> in <span class="math notranslate nohighlight">\(\tau\)</span>, and <span class="math notranslate nohighlight">\(M = 20\)</span> versus <span class="math notranslate nohighlight">\(L \approx 40\text{--}46\)</span>, with <span class="math notranslate nohighlight">\(L \approx 40\)</span> at <span class="math notranslate nohighlight">\(\approx 2\times 10^{-8}\)</span> in <span class="math notranslate nohighlight">\(\tau\)</span> and <span class="math notranslate nohighlight">\(L \approx 46\)</span> at <span class="math notranslate nohighlight">\(\approx 3\times 10^{-10}\)</span> in <span class="math notranslate nohighlight">\(\mathrm{i}\nu\)</span>; against ID-DLR at the same full-grid <span class="math notranslate nohighlight">\(\mathrm{i}\nu\)</span> error, <span class="math notranslate nohighlight">\(r \approx 50\)</span>, i.e., <span class="math notranslate nohighlight">\(\approx 2.5\times\)</span>).
+In panel (b), MiniPole and MiniPoleDLR are evaluated on the full <span class="math notranslate nohighlight">\(|\nu| \le 62.83\)</span> grid, which extends <span class="math notranslate nohighlight">\(10\times\)</span> beyond their <span class="math notranslate nohighlight">\([\mathrm{i}\nu_0, \mathrm{i}\nu_{999/1000}]\)</span> (<span class="math notranslate nohighlight">\(|\nu| \le 6.29\)</span>) fit contours; inside the contour, direct MiniPole reaches <span class="math notranslate nohighlight">\(\mathrm{err}_{\mathrm{i}\nu}^\mathrm{cnt} = 4.08\times 10^{-11}\)</span> at <span class="math notranslate nohighlight">\(M = 20\)</span> (see table below).
+Generated on macOS arm64 by <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">--frozen</span> <span class="pre">python</span> <span class="pre">scripts/compare_sizes.py</span></code> (<code class="docutils literal notranslate"><span class="pre">uv.lock</span></code> snapshot recorded in <code class="docutils literal notranslate"><span class="pre">scripts/compare_sizes.json</span></code>).</span><a class="headerlink" href="#fig-error-vs-size" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
+<p>Selected rows from the driver output at <span class="math notranslate nohighlight">\(\Lambda = 1000\)</span> (relative <span class="math notranslate nohighlight">\(L_\infty\)</span> errors with the denominators above; for MiniPole and MiniPoleDLR, <span class="math notranslate nohighlight">\(\mathrm{err}_{\mathrm{i}\nu}^\mathrm{cnt}\)</span> restricts the numerator to each variant’s contour domain — <span class="math notranslate nohighlight">\(m \le 999\)</span> for direct MiniPole, <span class="math notranslate nohighlight">\(m \le 1000\)</span> for MiniPoleDLR — while keeping the same denominator <span class="math notranslate nohighlight">\(\|G(\mathrm{i}\nu)\|_\infty\)</span>):</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>method</p></th>
+<th class="head text-right"><p>tolerance</p></th>
+<th class="head text-right"><p>size</p></th>
+<th class="head text-right"><p><span class="math notranslate nohighlight">\(\mathrm{err}_\tau\)</span></p></th>
+<th class="head text-right"><p><span class="math notranslate nohighlight">\(\mathrm{err}_{\mathrm{i}\nu}\)</span> (full grid)</p></th>
+<th class="head text-right"><p><span class="math notranslate nohighlight">\(\mathrm{err}_{\mathrm{i}\nu}^\mathrm{cnt}\)</span> (contour)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>IR (<code class="docutils literal notranslate"><span class="pre">sparse-ir</span></code>, <span class="math notranslate nohighlight">\(\tau\)</span>-fit)</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-4}\)</span></p></td>
+<td class="text-right"><p>25</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.33\times 10^{-5}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(2.45\times 10^{-5}\)</span></p></td>
+<td class="text-right"><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>IR (<code class="docutils literal notranslate"><span class="pre">sparse-ir</span></code>, <span class="math notranslate nohighlight">\(\tau\)</span>-fit)</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-8}\)</span></p></td>
+<td class="text-right"><p>43</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(9.75\times 10^{-10}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.41\times 10^{-9}\)</span></p></td>
+<td class="text-right"><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>IR (<code class="docutils literal notranslate"><span class="pre">sparse-ir</span></code>, <span class="math notranslate nohighlight">\(\tau\)</span>-fit)</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-12}\)</span></p></td>
+<td class="text-right"><p>60</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.79\times 10^{-13}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.42\times 10^{-13}\)</span></p></td>
+<td class="text-right"><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>IR (<code class="docutils literal notranslate"><span class="pre">sparse-ir</span></code>, <span class="math notranslate nohighlight">\(\tau\)</span>-fit)</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-14}\)</span></p></td>
+<td class="text-right"><p>68</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(2.06\times 10^{-14}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(6.92\times 10^{-15}\)</span></p></td>
+<td class="text-right"><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>DLR (ID, <code class="docutils literal notranslate"><span class="pre">pydlr</span></code>, <span class="math notranslate nohighlight">\(\tau\)</span>-fit)</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-4}\)</span></p></td>
+<td class="text-right"><p>24</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.04\times 10^{-4}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.28\times 10^{-3}\)</span></p></td>
+<td class="text-right"><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>DLR (ID, <code class="docutils literal notranslate"><span class="pre">pydlr</span></code>, <span class="math notranslate nohighlight">\(\tau\)</span>-fit)</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-8}\)</span></p></td>
+<td class="text-right"><p>43</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(5.39\times 10^{-9}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(4.94\times 10^{-9}\)</span></p></td>
+<td class="text-right"><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>DLR (ID, <code class="docutils literal notranslate"><span class="pre">pydlr</span></code>, <span class="math notranslate nohighlight">\(\tau\)</span>-fit)</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-12}\)</span></p></td>
+<td class="text-right"><p>61</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(5.76\times 10^{-14}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.05\times 10^{-13}\)</span></p></td>
+<td class="text-right"><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>DLR (ID, <code class="docutils literal notranslate"><span class="pre">pydlr</span></code>, <span class="math notranslate nohighlight">\(\tau\)</span>-fit)</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-14}\)</span></p></td>
+<td class="text-right"><p>68</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.98\times 10^{-14}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(3.45\times 10^{-14}\)</span></p></td>
+<td class="text-right"><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>MiniPole (direct, <span class="math notranslate nohighlight">\(m \in [0, 999]\)</span>)</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-4}\)</span></p></td>
+<td class="text-right"><p>10</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(6.69\times 10^{-4}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(9.28\times 10^{-6}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(9.28\times 10^{-6}\)</span></p></td>
+</tr>
+<tr class="row-odd"><td><p>MiniPole (direct, <span class="math notranslate nohighlight">\(m \in [0, 999]\)</span>)</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-8}\)</span></p></td>
+<td class="text-right"><p>17</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(3.61\times 10^{-6}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(4.38\times 10^{-8}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.19\times 10^{-8}\)</span></p></td>
+</tr>
+<tr class="row-even"><td><p>MiniPole (direct, <span class="math notranslate nohighlight">\(m \in [0, 999]\)</span>)</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-12}\)</span></p></td>
+<td class="text-right"><p>20</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.85\times 10^{-8}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(2.92\times 10^{-10}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(4.08\times 10^{-11}\)</span></p></td>
+</tr>
+<tr class="row-odd"><td><p>MiniPoleDLR (DLR-accel., <span class="math notranslate nohighlight">\(m \in [0, 1000]\)</span>)</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-4}\)</span></p></td>
+<td class="text-right"><p>7</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.55\times 10^{-2}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(6.16\times 10^{-4}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(6.16\times 10^{-4}\)</span></p></td>
+</tr>
+<tr class="row-even"><td><p>MiniPoleDLR (DLR-accel., <span class="math notranslate nohighlight">\(m \in [0, 1000]\)</span>)</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-8}\)</span></p></td>
+<td class="text-right"><p>13</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(6.22\times 10^{-5}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(5.60\times 10^{-6}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(5.60\times 10^{-6}\)</span></p></td>
+</tr>
+<tr class="row-odd"><td><p>MiniPoleDLR (DLR-accel., <span class="math notranslate nohighlight">\(m \in [0, 1000]\)</span>)</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-12}\)</span></p></td>
+<td class="text-right"><p>17</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(2.11\times 10^{-7}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(2.69\times 10^{-7}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(2.69\times 10^{-7}\)</span></p></td>
+</tr>
+<tr class="row-even"><td><p>MiniPoleDLR (DLR-accel., <span class="math notranslate nohighlight">\(m \in [0, 1000]\)</span>)</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-14}\)</span></p></td>
+<td class="text-right"><p>18</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(4.64\times 10^{-8}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(3.48\times 10^{-7}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(3.48\times 10^{-7}\)</span></p></td>
+</tr>
+</tbody>
+</table>
 </div>
+<p>Across <span class="math notranslate nohighlight">\(\Lambda \in \{10^2, 10^3, 10^4\}\)</span> on the same 400-pole spectrum (<code class="docutils literal notranslate"><span class="pre">seed=42</span></code>, <span class="math notranslate nohighlight">\(\omega_\mathrm{max} = 1\)</span>, <span class="math notranslate nohighlight">\(\tau\)</span>-fit, evaluated on 2001 uniform <span class="math notranslate nohighlight">\(\tau\)</span> points in <span class="math notranslate nohighlight">\([0, \beta]\)</span> and symmetric odd frequencies <span class="math notranslate nohighlight">\(|n| \le \min(20001, 20\beta + 1)\)</span> normalized by <span class="math notranslate nohighlight">\(\|G\|_\infty\)</span> on each grid), IR (<code class="docutils literal notranslate"><span class="pre">sparse-ir</span></code> 2.1.4) and ID-based DLR (<code class="docutils literal notranslate"><span class="pre">pydlr</span></code> 1.0.1) agree in size within one function at matched nominal cutoff <span class="math notranslate nohighlight">\(\varepsilon\)</span>, with comparable errors in <span class="math notranslate nohighlight">\(\tau\)</span> and larger ID-DLR errors in <span class="math notranslate nohighlight">\(\mathrm{i}\nu\)</span> at looser <span class="math notranslate nohighlight">\(\varepsilon\)</span> (in the committed macOS arm64 snapshot at <span class="math notranslate nohighlight">\(\varepsilon = 10^{-6}\)</span>, <span class="math notranslate nohighlight">\(7.1\times\)</span> at <span class="math notranslate nohighlight">\(\Lambda = 10^2\)</span>, <span class="math notranslate nohighlight">\(12.0\times\)</span> at <span class="math notranslate nohighlight">\(\Lambda = 10^3\)</span>, and <span class="math notranslate nohighlight">\(12.6\times\)</span> at <span class="math notranslate nohighlight">\(\Lambda = 10^4\)</span>):</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head text-right"><p><span class="math notranslate nohighlight">\(\Lambda\)</span></p></th>
+<th class="head text-right"><p><span class="math notranslate nohighlight">\(\varepsilon\)</span></p></th>
+<th class="head text-right"><p><span class="math notranslate nohighlight">\(L\)</span> (IR)</p></th>
+<th class="head text-right"><p>IR <span class="math notranslate nohighlight">\(\mathrm{err}_\tau\)</span></p></th>
+<th class="head text-right"><p>IR <span class="math notranslate nohighlight">\(\mathrm{err}_{\mathrm{i}\nu}\)</span></p></th>
+<th class="head text-right"><p><span class="math notranslate nohighlight">\(r\)</span> (ID-DLR)</p></th>
+<th class="head text-right"><p>ID-DLR <span class="math notranslate nohighlight">\(\mathrm{err}_\tau\)</span></p></th>
+<th class="head text-right"><p>ID-DLR <span class="math notranslate nohighlight">\(\mathrm{err}_{\mathrm{i}\nu}\)</span></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-right"><p><span class="math notranslate nohighlight">\(10^2\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-6}\)</span></p></td>
+<td class="text-right"><p>21</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.18\times 10^{-7}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.78\times 10^{-7}\)</span></p></td>
+<td class="text-right"><p>21</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(2.19\times 10^{-7}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.26\times 10^{-6}\)</span></p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p><span class="math notranslate nohighlight">\(10^2\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-10}\)</span></p></td>
+<td class="text-right"><p>30</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.15\times 10^{-11}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(5.53\times 10^{-12}\)</span></p></td>
+<td class="text-right"><p>31</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(6.68\times 10^{-12}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(5.89\times 10^{-12}\)</span></p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p><span class="math notranslate nohighlight">\(10^2\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-14}\)</span></p></td>
+<td class="text-right"><p>38</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.32\times 10^{-14}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.98\times 10^{-15}\)</span></p></td>
+<td class="text-right"><p>39</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(4.84\times 10^{-15}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.67\times 10^{-15}\)</span></p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p><span class="math notranslate nohighlight">\(10^3\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-6}\)</span></p></td>
+<td class="text-right"><p>34</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.90\times 10^{-7}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(2.26\times 10^{-7}\)</span></p></td>
+<td class="text-right"><p>35</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.38\times 10^{-7}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(2.71\times 10^{-6}\)</span></p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p><span class="math notranslate nohighlight">\(10^3\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-10}\)</span></p></td>
+<td class="text-right"><p>52</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(2.39\times 10^{-11}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(2.71\times 10^{-11}\)</span></p></td>
+<td class="text-right"><p>51</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(2.14\times 10^{-11}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.79\times 10^{-10}\)</span></p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p><span class="math notranslate nohighlight">\(10^3\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-14}\)</span></p></td>
+<td class="text-right"><p>68</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(2.06\times 10^{-14}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(6.92\times 10^{-15}\)</span></p></td>
+<td class="text-right"><p>68</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.98\times 10^{-14}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(3.45\times 10^{-14}\)</span></p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p><span class="math notranslate nohighlight">\(10^4\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-6}\)</span></p></td>
+<td class="text-right"><p>48</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(2.24\times 10^{-7}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(2.24\times 10^{-7}\)</span></p></td>
+<td class="text-right"><p>47</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(8.53\times 10^{-8}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(2.82\times 10^{-6}\)</span></p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p><span class="math notranslate nohighlight">\(10^4\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-10}\)</span></p></td>
+<td class="text-right"><p>74</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(2.27\times 10^{-11}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(9.83\times 10^{-12}\)</span></p></td>
+<td class="text-right"><p>73</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.72\times 10^{-11}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(1.88\times 10^{-10}\)</span></p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p><span class="math notranslate nohighlight">\(10^4\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(10^{-14}\)</span></p></td>
+<td class="text-right"><p>98</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(4.63\times 10^{-14}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(4.37\times 10^{-14}\)</span></p></td>
+<td class="text-right"><p>97</p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(3.64\times 10^{-14}\)</span></p></td>
+<td class="text-right"><p><span class="math notranslate nohighlight">\(7.21\times 10^{-14}\)</span></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
 </section>
 <section id="properties-and-when-to-use-which">
 <h2>Properties and when to use which<a class="headerlink" href="#properties-and-when-to-use-which" title="Link to this heading">#</a></h2>
@@ -600,11 +841,11 @@ For MiniPole, label the DLR-accelerated variant and report its contour domain se
 </tbody>
 </table>
 </div>
-<p>The DLR error and reconstruction theorems <span id="id29">[<a class="reference internal" href="additional_material.html#id51" title="Jason Kaye, Kun Chen, and Olivier Parcollet. Discrete lehmann representation of imaginary time green's functions. Phys. Rev. B, 105:235115, Jun 2022. URL: https://link.aps.org/doi/10.1103/PhysRevB.105.235115, arXiv:2107.13094, doi:10.1103/PhysRevB.105.235115.">Kaye <em>et al.</em>, 2022</a>]</span> (<a class="reference external" href="https://arxiv.org/abs/2107.13094">arXiv:2107.13094</a>, Sec. IV B Theorem 1; Sec. IV C Lemma 1 and Theorem 2) concern the approximated function; the DLR coefficients themselves can be ill-conditioned or non-unique (remark after Theorem 2).</p>
+<p>The DLR error and reconstruction theorems <span id="id31">[<a class="reference internal" href="additional_material.html#id51" title="Jason Kaye, Kun Chen, and Olivier Parcollet. Discrete lehmann representation of imaginary time green's functions. Phys. Rev. B, 105:235115, Jun 2022. URL: https://link.aps.org/doi/10.1103/PhysRevB.105.235115, arXiv:2107.13094, doi:10.1103/PhysRevB.105.235115.">Kaye <em>et al.</em>, 2022</a>]</span> (<a class="reference external" href="https://arxiv.org/abs/2107.13094">arXiv:2107.13094</a>, Sec. IV B Theorem 1; Sec. IV C Lemma 1 and Theorem 2) concern the approximated function; the DLR coefficients themselves can be ill-conditioned or non-unique (remark after Theorem 2).</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>MiniPole and <span class="math notranslate nohighlight">\(G(\tau)\)</span>.</strong>
-The scalar MiniPole pole sum represents the function in the upper half plane (<span id="id30">Zhang and Gull [<a class="reference internal" href="additional_material.html#id56" title="Lei Zhang and Emanuel Gull. Minimal pole representation and controlled analytic continuation of matsubara response functions. Phys. Rev. B, 110:035154, 2024. arXiv:2312.10576, doi:10.1103/PhysRevB.110.035154.">2024</a>]</span>, <a class="reference external" href="https://arxiv.org/abs/2312.10576">arXiv:2312.10576</a>, Eq. 1), and the matrix version notes that real poles are wanted when a representation valid in both half planes is needed (<span id="id31">Zhang <em>et al.</em> [<a class="reference internal" href="additional_material.html#id57" title="Lei Zhang, Yang Yu, and Emanuel Gull. Minimal pole representation and analytic continuation of matrix-valued correlation functions. Phys. Rev. B, 110:235131, 2024. arXiv:2410.14000, doi:10.1103/PhysRevB.110.235131.">2024</a>]</span>, <a class="reference external" href="https://arxiv.org/abs/2410.14000">arXiv:2410.14000</a>, Sec. III D).
+The scalar MiniPole pole sum represents the function in the upper half plane (<span id="id32">Zhang and Gull [<a class="reference internal" href="additional_material.html#id56" title="Lei Zhang and Emanuel Gull. Minimal pole representation and controlled analytic continuation of matsubara response functions. Phys. Rev. B, 110:035154, 2024. arXiv:2312.10576, doi:10.1103/PhysRevB.110.035154.">2024</a>]</span>, <a class="reference external" href="https://arxiv.org/abs/2312.10576">arXiv:2312.10576</a>, Eq. 1), and the matrix version notes that real poles are wanted when a representation valid in both half planes is needed (<span id="id33">Zhang <em>et al.</em> [<a class="reference internal" href="additional_material.html#id57" title="Lei Zhang, Yang Yu, and Emanuel Gull. Minimal pole representation and analytic continuation of matrix-valued correlation functions. Phys. Rev. B, 110:235131, 2024. arXiv:2410.14000, doi:10.1103/PhysRevB.110.235131.">2024</a>]</span>, <a class="reference external" href="https://arxiv.org/abs/2410.14000">arXiv:2410.14000</a>, Sec. III D).
 On the negative Matsubara axis the function is given by the mirrored poles, since <span class="math notranslate nohighlight">\(G(-i\nu) = G(i\nu)^\dagger\)</span> (complex conjugate for scalar or Hermitian-symmetric data).
 A sum of complex poles therefore cannot be inserted unchanged into the fermionic imaginary-time kernel for all Matsubara frequencies.
 Obtaining <span class="math notranslate nohighlight">\(G(\tau)\)</span> requires a two-branch reconstruction or a return through the IR or DLR; for scalar spectral data there is also the spectral route <span class="math notranslate nohighlight">\(\rho_\mathrm{MP}(\omega) = -\mathrm{Im}\,G_\mathrm{MP}^R(\omega)/\pi\)</span> followed by <span class="math notranslate nohighlight">\(G_\mathrm{MP}(\tau) = -\int d\omega\, K_F(\tau,\omega)\,\rho_\mathrm{MP}(\omega)\)</span>.
@@ -613,23 +854,13 @@ It is an extra step, not an impossibility.</p>
 </section>
 <section id="related-approach-minimax-grids">
 <h2>Related approach: minimax grids<a class="headerlink" href="#related-approach-minimax-grids" title="Link to this heading">#</a></h2>
-<p><span id="id32">Kaltak and Kresse [<a class="reference internal" href="additional_material.html#id6" title="Merzuk Kaltak and Georg Kresse. Minimax isometry method: A compressive sensing approach for Matsubara summation in many-body perturbation theory. Physical Review B, 101(20):205145, 2020. arXiv:1909.01740, doi:10.1103/physrevb.101.205145.">2020</a>]</span> (<a class="reference external" href="https://arxiv.org/abs/1909.01740">arXiv:1909.01740</a>, <a class="reference external" href="https://doi.org/10.1103/PhysRevB.101.205145">DOI</a>) construct optimized imaginary-time and imaginary-frequency quadrature grids, almost-isometric subspaces and time–frequency transformations for specified function families.
+<p><span id="id34">Kaltak and Kresse [<a class="reference internal" href="additional_material.html#id6" title="Merzuk Kaltak and Georg Kresse. Minimax isometry method: A compressive sensing approach for Matsubara summation in many-body perturbation theory. Physical Review B, 101(20):205145, 2020. arXiv:1909.01740, doi:10.1103/physrevb.101.205145.">2020</a>]</span> (<a class="reference external" href="https://arxiv.org/abs/1909.01740">arXiv:1909.01740</a>, <a class="reference external" href="https://doi.org/10.1103/PhysRevB.101.205145">DOI</a>) construct optimized imaginary-time and imaginary-frequency quadrature grids, almost-isometric subspaces and time–frequency transformations for specified function families.
 Their construction treats general correlation functions that are analytic away from the real axis and decay as <span class="math notranslate nohighlight">\(O(1/z)\)</span> or faster, including <span class="math notranslate nohighlight">\(G\)</span> and <span class="math notranslate nohighlight">\(G\Sigma\)</span> (Sec. IV A), so it is not restricted to one particular integral.
 The convergence estimate quoted in that paper is <span class="math notranslate nohighlight">\(6.7\log(2+N)\exp(-\pi\sqrt{2N})\)</span> for the <span class="math notranslate nohighlight">\(\tau\)</span>-domain minimax problem IC on <span class="math notranslate nohighlight">\([1, R_N]\)</span> (Sec. III A, Table I); similar rates for the other problems are numerical observations (Sec. III A and Sec. VII).
 For the RPA and GW examples on Si and SrVO<span class="math notranslate nohighlight">\(_3\)</span>, 16 or more quadrature points give absolute grand-potential errors of order <span class="math notranslate nohighlight">\(1~\mu\mathrm{eV}\)</span> (Sec. VII A–B, Figs. 7–10); this is not a universal <span class="math notranslate nohighlight">\(10^{-6}\)</span> relative accuracy for <span class="math notranslate nohighlight">\(G\)</span>.
 The paper cites the IR and sparse sampling in the introduction (Sec. I) and notes a close connection to the IR basis while stating that the connection to <span class="math notranslate nohighlight">\(\varepsilon\)</span>-isometric subspaces is not immediately evident (Sec. III C).
 IR and DLR provide one data-independent space with sampling points for any <span class="math notranslate nohighlight">\(G\)</span> of the given statistics and <span class="math notranslate nohighlight">\(\Lambda\)</span>; minimax grids are optimized for the specified family of functions and sums and can use fewer points for that task.
 We are not aware of a systematic head-to-head comparison, so this page does not rank them.</p>
-</section>
-<section id="open-items">
-<h2>Open items<a class="headerlink" href="#open-items" title="Link to this heading">#</a></h2>
-<div class="warning admonition">
-<p class="admonition-title">Remaining work before this page is final</p>
-<ul class="simple">
-<li><p><strong>Figures.</strong> The singular-value figure above is generated at build time. The error-versus-size figure is missing (see the TODO in the Sizes section).</p></li>
-<li><p><strong>Size tables.</strong> Reproducible drivers against released implementations are missing (see the TODO in the Sizes section).</p></li>
-</ul>
-</div>
 <p>The cited works are listed in <a class="reference internal" href="additional_material.html"><span class="std std-doc">Additional material</span></a>.</p>
 </section>
 </section>
@@ -710,10 +941,12 @@ We are not aware of a systematic head-to-head comparison, so this page does not 
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#why-the-size-grows-as-log-lambda">Why the size grows as <span class="math notranslate nohighlight">\(\log\Lambda\)</span></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sizes">Sizes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sizes">Sizes</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#reproducible-error-versus-size-comparison">Reproducible error-versus-size comparison</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#properties-and-when-to-use-which">Properties and when to use which</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#related-approach-minimax-grids">Related approach: minimax grids</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#open-items">Open items</a></li>
 </ul>
   </nav></div>
 
