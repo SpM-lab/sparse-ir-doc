@@ -12,13 +12,7 @@ kernelspec:
 # IR, DLR and MiniPole: history and comparison
 
 This page explains how the intermediate representation (IR), the discrete Lehmann representation (DLR) and the minimal pole representation (MiniPole) are related, where each came from, and what each is convenient for.
-The singular-value figure and the IR size table are computed when this page is built, using the released `sparse-ir` Python package.
-
-```{admonition} Status: text and citation audit complete, comparison figure and drivers pending
-:class: warning
-This text follows the research notes vetted in [SpM-lab/sparse-ir-doc#6](https://github.com/SpM-lab/sparse-ir-doc/issues/6) and the primary-source citation audit in [SpM-lab/sparse-ir-doc#13](https://github.com/SpM-lab/sparse-ir-doc/issues/13).
-The error-versus-size comparison figure and reproducible size drivers are still pending (marked **TODO** in the Sizes section and listed at the end), and cross-repository placement links remain tracked in #13.
-```
+The singular-value figure and the IR size table are computed when this page is built using the released `sparse-ir` Python package; the error-versus-size comparison figure and achieved-error tables in the Sizes section are produced by the reproducible driver `scripts/compare_sizes.py` using the pinned packages in `uv.lock`.
 
 ## The common idea
 
@@ -184,19 +178,72 @@ For example, {cite:t}`DLR` ([arXiv:2107.13094](https://arxiv.org/abs/2107.13094)
 The SVD is optimal for its own norm and truncation criterion, whereas the DLR trades some compactness for an explicit pole form.
 MiniPole is not a basis and cannot be compared in the same way: its number of poles depends on the function being fitted and on the tolerance, and it is often much smaller for smooth spectra.
 
-```{admonition} TODO: reproducible size comparison
-:class: warning
-The independent ID-based DLR builder is not in any released crate — `sparse-ir` 0.9/0.10 build the DLR from an IR basis — so a published IR-versus-DLR size table would mix a released IR column with a development-only DLR column.
-An exploratory run against a development snapshot of `sparse-ir-rs` (`main` at `322b418`) found the IR and DLR sizes agreeing within a few functions at similar achieved errors on a random 400-pole spectrum, with the DLR rank equal to or below the IR size at some points.
-Those numbers are not quoted here as published values.
-Before a table is added, commit small drivers with a lockfile, the exact command, seed, $\beta$, $\omega_\mathrm{max}$, tolerance, fit nodes, evaluation grid and error normalization; use one shared test function for IR, DLR and MiniPole; and report achieved errors in both $\tau$ and $i\nu$, with a defined denominator.
-For MiniPole, label the DLR-accelerated variant and report its contour domain separately from the evaluation domain.
+### Reproducible error-versus-size comparison
+
+Released `sparse-ir` (Rust crates `0.9`/`0.10` and Python `sparse-ir` 2.1.4 / `pylibsparseir` 0.9.0) constructs its DLR from the IR basis rather than by independent interpolative decomposition, so the independent ID-based DLR curve and tables below use the released `pydlr` 1.0.1 (`libdlr` {cite:p}`libdlr`) package alongside `sparse-ir` 2.1.4 and `mini-pole` 0.7 (all pinned in `uv.lock`).
+All numbers and the figure below are reproduced by running:
+
+```bash
+uv run --frozen python scripts/compare_sizes.py
 ```
 
-```{admonition} TODO: figure — error versus size
-:class: warning
-The planned second figure (error versus basis or pole size for IR, DLR and MiniPole on the same test function) is deferred until the drivers above exist.
+**Shared test problem and evaluation protocol.**
+All four methods approximate the same fermionic Green's function generated from $N_\mathrm{poles} = 400$ real poles $\omega_k \sim \mathrm{Uniform}(-0.95\,\omega_\mathrm{max}, 0.95\,\omega_\mathrm{max})$ with positive weights $c_k \sim \mathrm{Exp}(1)$ normalized to $\sum_k c_k = 1$, using `numpy.random.default_rng(42)` at $\beta = 1000$, $\omega_\mathrm{max} = 1$ ($\Lambda = 1000$).
+Achieved errors are measured on the same two evaluation grids:
+- **Imaginary time ($\mathcal{T}_\mathrm{eval}$):** 2001 uniform points on $[0, \beta]$, normalized by $\|G(\tau)\|_\infty = \max_{\tau \in \mathcal{T}_\mathrm{eval}} |G(\tau)| \approx 0.508549$.
+- **Matsubara frequency ($\mathcal{N}_\mathrm{eval}$):** 1000 symmetric odd reduced frequencies $n = \pm(2m+1)$ ($m \in \{0,\dots,199\}$ plus log-spaced $m \in [200, 10000]$, covering $|n| \le 20001$, $|\nu| \le 62.83$), normalized by $\|G(\mathrm{i}\nu)\|_\infty = \max_{n \in \mathcal{N}_\mathrm{eval}} |G(\mathrm{i}\nu_n)| \approx 3.534333$.
+
+**Fit nodes and MiniPole contour domains.**
+- **IR (`sparse-ir` 2.1.4):** fitted on the default `TauSampling` nodes (the $L$ roots of $U_L(\tau)$ in $(0, \beta)$); the driver also reports `MatsubaraSampling` fits and the IR-derived `DiscreteLehmannRepresentation` (same size $L$, comparable errors).
+- **DLR (ID, `pydlr` 1.0.1):** fitted on the $r$ ID-selected imaginary-time nodes; the driver also reports ID Matsubara-node fits.
+- **MiniPole (direct, `mini-pole` 0.7 `MiniPole`):** fitted on the uniform positive Matsubara grid $m = 0,\dots,999$ ($n \in \{1,\dots,1999\}$, `n0=0`, `symmetry=False`, `err_type="abs"`), so its contour domain is $[\mathrm{i}\nu_0, \mathrm{i}\nu_{999}]$ ($\nu \in [3.14\times 10^{-3}, 6.28]$), ten times narrower than the evaluation domain $|\nu| \le 62.83$.
+- **MiniPoleDLR (DLR-accelerated, `mini-pole` 0.7 `MiniPoleDLR`):** takes the `pydlr` $\varepsilon = 10^{-14}$ real-pole representation ($r = 68$ poles) as input, with conformal-map contour domain $[\mathrm{i}\nu_0, \mathrm{i}\nu_{1000}]$ ($\nu \in [3.14\times 10^{-3}, 6.29]$, `n0=0`, `nmax=1000`, `k_max=200`, `symmetry=False`, `err_type="abs"`).
+- **MiniPole $G(\tau)$ route:** both MiniPole variants extend to negative Matsubara frequencies by Hermitian symmetry $G_\mathrm{MP}(-\mathrm{i}\nu) = G_\mathrm{MP}(\mathrm{i}\nu)^*$ and obtain $G_\mathrm{MP}(\tau)$ by returning through a reference IR basis ($\varepsilon = 10^{-15}$, $L = 72$).
+
+```{figure} figures/error_vs_size.png
+:name: fig-error-vs-size
+:width: 100%
+
+Relative $L_\infty$ approximation error $\|G_\mathrm{approx} - G\|_\infty / \|G\|_\infty$ versus representation size ($L$ for IR, $r$ for ID-DLR, $M$ for MiniPole / MiniPoleDLR) on the shared 400-pole fermionic test Green's function (`seed=42`, $\beta = 1000$, $\omega_\mathrm{max} = 1$, $\Lambda = 1000$).
+Left: imaginary time $\tau \in [0, \beta]$ (2001 uniform points, denominator $\|G(\tau)\|_\infty \approx 0.508549$).
+Right: Matsubara frequency $\mathrm{i}\nu_n$ (1000 symmetric odd frequencies up to $|n| = 20001$, $|\nu| \le 62.83$, denominator $\|G(\mathrm{i}\nu)\|_\infty \approx 3.534333$).
+IR (`sparse-ir` 2.1.4, $\tau$-fit, $\varepsilon \in [10^{-14}, 10^{-3}]$) and ID-based DLR (`pydlr` 1.0.1, $\tau$-fit, same $\varepsilon$ sweep) track the same exponential error-versus-size curve down to $\sim 10^{-14}$, whereas data-dependent MiniPole (`mini-pole` 0.7, direct ESPRIT on $m \in [0, 999]$ and DLR-accelerated `MiniPoleDLR` with contour $m \in [0, 1000]$, `k_max=200`) reaches a given accuracy with roughly three times fewer complex poles ($M \le 20$).
+Generated by `uv run --frozen python scripts/compare_sizes.py`.
 ```
+
+Selected rows from the driver output at $\Lambda = 1000$ (relative $L_\infty$ errors with the denominators above; for MiniPole and MiniPoleDLR, $\mathrm{err}_{\mathrm{i}\nu}^\mathrm{cnt}$ restricts the numerator to the contour domain $m \le n_\mathrm{max}$ while keeping the same denominator $\|G(\mathrm{i}\nu)\|_\infty$):
+
+| method | tolerance | size | $\mathrm{err}_\tau$ | $\mathrm{err}_{\mathrm{i}\nu}$ (full grid) | $\mathrm{err}_{\mathrm{i}\nu}^\mathrm{cnt}$ (contour) |
+|---|---:|---:|---:|---:|---:|
+| IR (`sparse-ir`, $\tau$-fit) | $10^{-4}$ | 25 | $1.33\times 10^{-5}$ | $2.45\times 10^{-5}$ | — |
+| IR (`sparse-ir`, $\tau$-fit) | $10^{-8}$ | 43 | $9.75\times 10^{-10}$ | $1.41\times 10^{-9}$ | — |
+| IR (`sparse-ir`, $\tau$-fit) | $10^{-12}$ | 60 | $1.79\times 10^{-13}$ | $1.42\times 10^{-13}$ | — |
+| IR (`sparse-ir`, $\tau$-fit) | $10^{-14}$ | 68 | $2.06\times 10^{-14}$ | $6.92\times 10^{-15}$ | — |
+| DLR (ID, `pydlr`, $\tau$-fit) | $10^{-4}$ | 24 | $1.04\times 10^{-4}$ | $1.28\times 10^{-3}$ | — |
+| DLR (ID, `pydlr`, $\tau$-fit) | $10^{-8}$ | 43 | $5.39\times 10^{-9}$ | $4.94\times 10^{-9}$ | — |
+| DLR (ID, `pydlr`, $\tau$-fit) | $10^{-12}$ | 61 | $5.76\times 10^{-14}$ | $1.05\times 10^{-13}$ | — |
+| DLR (ID, `pydlr`, $\tau$-fit) | $10^{-14}$ | 68 | $1.98\times 10^{-14}$ | $3.45\times 10^{-14}$ | — |
+| MiniPole (direct, $m \in [0, 999]$) | $10^{-4}$ | 10 | $6.69\times 10^{-4}$ | $9.28\times 10^{-6}$ | $9.28\times 10^{-6}$ |
+| MiniPole (direct, $m \in [0, 999]$) | $10^{-8}$ | 17 | $3.61\times 10^{-6}$ | $4.38\times 10^{-8}$ | $1.19\times 10^{-8}$ |
+| MiniPole (direct, $m \in [0, 999]$) | $10^{-12}$ | 20 | $1.85\times 10^{-8}$ | $2.92\times 10^{-10}$ | $4.08\times 10^{-11}$ |
+| MiniPoleDLR (DLR-accel., $m \in [0, 1000]$) | $10^{-4}$ | 7 | $1.55\times 10^{-2}$ | $6.16\times 10^{-4}$ | $6.16\times 10^{-4}$ |
+| MiniPoleDLR (DLR-accel., $m \in [0, 1000]$) | $10^{-8}$ | 13 | $6.22\times 10^{-5}$ | $5.60\times 10^{-6}$ | $5.60\times 10^{-6}$ |
+| MiniPoleDLR (DLR-accel., $m \in [0, 1000]$) | $10^{-12}$ | 17 | $2.11\times 10^{-7}$ | $2.69\times 10^{-7}$ | $2.69\times 10^{-7}$ |
+| MiniPoleDLR (DLR-accel., $m \in [0, 1000]$) | $10^{-14}$ | 18 | $4.64\times 10^{-8}$ | $3.48\times 10^{-7}$ | $3.48\times 10^{-7}$ |
+
+Across $\Lambda \in \{10^2, 10^3, 10^4\}$ on the same 400-pole spectrum (`seed=42`, $\omega_\mathrm{max} = 1$, $\tau$-fit, evaluated on 2001 uniform $\tau$ points in $[0, \beta]$ and symmetric odd frequencies $|n| \le \min(20001, 20\beta + 1)$ normalized by $\|G\|_\infty$ on each grid), IR (`sparse-ir` 2.1.4) and ID-based DLR (`pydlr` 1.0.1) agree within one function at matched nominal cutoff $\varepsilon$ and achieve comparable $\tau$ and $\mathrm{i}\nu$ errors:
+
+| $\Lambda$ | $\varepsilon$ | $L$ (IR) | IR $\mathrm{err}_\tau$ | IR $\mathrm{err}_{\mathrm{i}\nu}$ | $r$ (ID-DLR) | ID-DLR $\mathrm{err}_\tau$ | ID-DLR $\mathrm{err}_{\mathrm{i}\nu}$ |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| $10^2$ | $10^{-6}$ | 21 | $1.18\times 10^{-7}$ | $1.78\times 10^{-7}$ | 21 | $2.19\times 10^{-7}$ | $1.26\times 10^{-6}$ |
+| $10^2$ | $10^{-10}$ | 30 | $1.15\times 10^{-11}$ | $5.53\times 10^{-12}$ | 31 | $6.68\times 10^{-12}$ | $5.89\times 10^{-12}$ |
+| $10^2$ | $10^{-14}$ | 38 | $1.32\times 10^{-14}$ | $1.98\times 10^{-15}$ | 39 | $4.84\times 10^{-15}$ | $1.67\times 10^{-15}$ |
+| $10^3$ | $10^{-6}$ | 34 | $1.90\times 10^{-7}$ | $2.26\times 10^{-7}$ | 35 | $1.38\times 10^{-7}$ | $2.71\times 10^{-6}$ |
+| $10^3$ | $10^{-10}$ | 52 | $2.39\times 10^{-11}$ | $2.71\times 10^{-11}$ | 51 | $2.14\times 10^{-11}$ | $1.79\times 10^{-10}$ |
+| $10^3$ | $10^{-14}$ | 68 | $2.06\times 10^{-14}$ | $6.92\times 10^{-15}$ | 68 | $1.98\times 10^{-14}$ | $3.45\times 10^{-14}$ |
+| $10^4$ | $10^{-6}$ | 48 | $2.24\times 10^{-7}$ | $2.24\times 10^{-7}$ | 47 | $8.53\times 10^{-8}$ | $2.82\times 10^{-6}$ |
+| $10^4$ | $10^{-10}$ | 74 | $2.27\times 10^{-11}$ | $9.83\times 10^{-12}$ | 73 | $1.72\times 10^{-11}$ | $1.88\times 10^{-10}$ |
+| $10^4$ | $10^{-14}$ | 98 | $4.63\times 10^{-14}$ | $4.37\times 10^{-14}$ | 97 | $3.64\times 10^{-14}$ | $7.21\times 10^{-14}$ |
 
 ## Properties and when to use which
 
@@ -231,13 +278,5 @@ For the RPA and GW examples on Si and SrVO$_3$, 16 or more quadrature points giv
 The paper cites the IR and sparse sampling in the introduction (Sec. I) and notes a close connection to the IR basis while stating that the connection to $\varepsilon$-isometric subspaces is not immediately evident (Sec. III C).
 IR and DLR provide one data-independent space with sampling points for any $G$ of the given statistics and $\Lambda$; minimax grids are optimized for the specified family of functions and sums and can use fewer points for that task.
 We are not aware of a systematic head-to-head comparison, so this page does not rank them.
-
-## Open items
-
-```{admonition} Remaining work before this page is final
-:class: warning
-- **Figures.** The singular-value figure above is generated at build time. The error-versus-size figure is missing (see the TODO in the Sizes section).
-- **Size tables.** Reproducible drivers against released implementations are missing (see the TODO in the Sizes section).
-```
 
 The cited works are listed in [Additional material](additional_material.md).

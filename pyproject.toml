@@ -1,6 +1,7 @@
 [project]
 name = "sparse-ir-doc"
 version = "0.1.0"
+requires-python = ">=3.13"
 dependencies = [
     "jupyter-book<2.0",
     "jupytext",
@@ -8,4 +9,7 @@ dependencies = [
     "ghp-import",
     "jupyterlab",
     "sparse-ir>=2.0.0a6",
+    "pydlr>=1.0.1",
+    "mini-pole>=0.7",
+    "kneed>=0.9.0",
 ]
