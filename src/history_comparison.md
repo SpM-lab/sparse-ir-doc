@@ -12,7 +12,7 @@ kernelspec:
 # IR, DLR and MiniPole: history and comparison
 
 This page explains how the intermediate representation (IR), the discrete Lehmann representation (DLR) and the minimal pole representation (MiniPole) are related, where each came from, and what each is convenient for.
-The singular-value figure and the IR size table are computed when this page is built using the released `sparse-ir` Python package; the error-versus-size comparison figure and achieved-error tables in the Sizes section are produced by the reproducible driver `scripts/compare_sizes.py` using the pinned packages in `uv.lock`.
+The singular-value figure and the IR size table are computed when this page is built using the released `sparse-ir` Python package; the error-versus-size comparison figure and achieved-error tables in the Sizes section are produced by the reproducible driver `scripts/compare_sizes.py` (with its full numerical output recorded in `scripts/compare_sizes.json`) using the packages pinned in `uv.lock`.
 
 ## The common idea
 
@@ -180,12 +180,14 @@ MiniPole is not a basis and cannot be compared in the same way: its number of po
 
 ### Reproducible error-versus-size comparison
 
-Released `sparse-ir` (Rust crates `0.9`/`0.10` and Python `sparse-ir` 2.1.4 / `pylibsparseir` 0.9.0) constructs its DLR from the IR basis rather than by independent interpolative decomposition, so the independent ID-based DLR curve and tables below use the released `pydlr` 1.0.1 (`libdlr` {cite:p}`libdlr`) package alongside `sparse-ir` 2.1.4 and `mini-pole` 0.7 (all pinned in `uv.lock`).
-All numbers and the figure below are reproduced by running:
+Released `sparse-ir` (Rust crates `0.9`/`0.10` and Python `sparse-ir` 2.1.4 / `pylibsparseir` 0.9.0) constructs its DLR from the IR basis rather than by independent interpolative decomposition, so the independent ID-based DLR curve and tables below use the released `pydlr` 1.0.1 (`libdlr` {cite:p}`libdlr`) package alongside `sparse-ir` 2.1.4 and `mini-pole` 0.7 (together with its undeclared runtime dependency `kneed` 0.9.0), as pinned in `uv.lock` at this snapshot.
+All numbers (recorded in `scripts/compare_sizes.json`) and the figure below are reproduced by running:
 
 ```bash
 uv run --frozen python scripts/compare_sizes.py
 ```
+
+Running `uv run --frozen python scripts/compare_sizes.py --check` re-runs the benchmark without modifying tracked files and verifies that both package versions and achieved errors match `scripts/compare_sizes.json`.
 
 **Shared test problem and evaluation protocol.**
 All four methods approximate the same fermionic Green's function generated from $N_\mathrm{poles} = 400$ real poles $\omega_k \sim \mathrm{Uniform}(-0.95\,\omega_\mathrm{max}, 0.95\,\omega_\mathrm{max})$ with positive weights $c_k \sim \mathrm{Exp}(1)$ normalized to $\sum_k c_k = 1$, using `numpy.random.default_rng(42)` at $\beta = 1000$, $\omega_\mathrm{max} = 1$ ($\Lambda = 1000$).
@@ -194,7 +196,7 @@ Achieved errors are measured on the same two evaluation grids:
 - **Matsubara frequency ($\mathcal{N}_\mathrm{eval}$):** 1000 symmetric odd reduced frequencies $n = \pm(2m+1)$ ($m \in \{0,\dots,199\}$ plus log-spaced $m \in [200, 10000]$, covering $|n| \le 20001$, $|\nu| \le 62.83$), normalized by $\|G(\mathrm{i}\nu)\|_\infty = \max_{n \in \mathcal{N}_\mathrm{eval}} |G(\mathrm{i}\nu_n)| \approx 3.534333$.
 
 **Fit nodes and MiniPole contour domains.**
-- **IR (`sparse-ir` 2.1.4):** fitted on the default `TauSampling` nodes (the $L$ roots of $U_L(\tau)$ in $(0, \beta)$); the driver also reports `MatsubaraSampling` fits and the IR-derived `DiscreteLehmannRepresentation` (same size $L$, comparable errors).
+- **IR (`sparse-ir` 2.1.4):** fitted on the default `TauSampling` nodes (the $L$ roots of $U_L(\tau)$, the first singular function beyond the $L$-function basis — the current library default documented in [Sparse sampling](sparse_sampling_py.ipynb), distinct from the original $U_{N-1}$-midpoint recipe in {cite:t}`Li:2020eu`); the driver also reports `MatsubaraSampling` fits and the IR-derived `DiscreteLehmannRepresentation` (same size $L$, comparable errors).
 - **DLR (ID, `pydlr` 1.0.1):** fitted on the $r$ ID-selected imaginary-time nodes; the driver also reports ID Matsubara-node fits.
 - **MiniPole (direct, `mini-pole` 0.7 `MiniPole`):** fitted on the uniform positive Matsubara grid $m = 0,\dots,999$ ($n \in \{1,\dots,1999\}$, `n0=0`, `symmetry=False`, `err_type="abs"`), so its contour domain is $[\mathrm{i}\nu_0, \mathrm{i}\nu_{999}]$ ($\nu \in [3.14\times 10^{-3}, 6.28]$), ten times narrower than the evaluation domain $|\nu| \le 62.83$.
 - **MiniPoleDLR (DLR-accelerated, `mini-pole` 0.7 `MiniPoleDLR`):** takes the `pydlr` $\varepsilon = 10^{-14}$ real-pole representation ($r = 68$ poles) as input, with conformal-map contour domain $[\mathrm{i}\nu_0, \mathrm{i}\nu_{1000}]$ ($\nu \in [3.14\times 10^{-3}, 6.29]$, `n0=0`, `nmax=1000`, `k_max=200`, `symmetry=False`, `err_type="abs"`).
@@ -207,8 +209,10 @@ Achieved errors are measured on the same two evaluation grids:
 Relative $L_\infty$ approximation error $\|G_\mathrm{approx} - G\|_\infty / \|G\|_\infty$ versus representation size ($L$ for IR, $r$ for ID-DLR, $M$ for MiniPole / MiniPoleDLR) on the shared 400-pole fermionic test Green's function (`seed=42`, $\beta = 1000$, $\omega_\mathrm{max} = 1$, $\Lambda = 1000$).
 Left: imaginary time $\tau \in [0, \beta]$ (2001 uniform points, denominator $\|G(\tau)\|_\infty \approx 0.508549$).
 Right: Matsubara frequency $\mathrm{i}\nu_n$ (1000 symmetric odd frequencies up to $|n| = 20001$, $|\nu| \le 62.83$, denominator $\|G(\mathrm{i}\nu)\|_\infty \approx 3.534333$).
-IR (`sparse-ir` 2.1.4, $\tau$-fit, $\varepsilon \in [10^{-14}, 10^{-3}]$) and ID-based DLR (`pydlr` 1.0.1, $\tau$-fit, same $\varepsilon$ sweep) track the same exponential error-versus-size curve down to $\sim 10^{-14}$, whereas data-dependent MiniPole (`mini-pole` 0.7, direct ESPRIT on $m \in [0, 999]$ and DLR-accelerated `MiniPoleDLR` with contour $m \in [0, 1000]$, `k_max=200`) reaches a given accuracy with roughly three times fewer complex poles ($M \le 20$).
-Generated by `uv run --frozen python scripts/compare_sizes.py`.
+IR (`sparse-ir` 2.1.4, $\tau$-fit, $\varepsilon \in [10^{-14}, 10^{-3}]$) and ID-based DLR (`pydlr` 1.0.1, $\tau$-fit, same $\varepsilon$ sweep) track the same exponential error-versus-size curve down to $\sim 10^{-14}$.
+Data-dependent MiniPole (`mini-pole` 0.7, direct ESPRIT on $m \in [0, 999]$ and DLR-accelerated `MiniPoleDLR` with contour $m \in [0, 1000]$, `k_max=200`) reaches a matched achieved error with roughly half as many complex poles (factor $\approx 1.6\text{--}2.3\times$, e.g., $M = 17\text{--}20$ versus $L \approx 28\text{--}45$ at errors down to $\sim 10^{-8}$ in $\tau$ and $\sim 10^{-10}$ in $\mathrm{i}\nu$).
+In panel (b), MiniPole and MiniPoleDLR are evaluated on the full $|\nu| \le 62.83$ grid, which extends $10\times$ beyond their $[\mathrm{i}\nu_0, \mathrm{i}\nu_{999/1000}]$ ($|\nu| \le 6.29$) fit contours; inside the contour, direct MiniPole reaches $\mathrm{err}_{\mathrm{i}\nu}^\mathrm{cnt} = 4.08\times 10^{-11}$ at $M = 20$ (see table below).
+Generated by `uv run --frozen python scripts/compare_sizes.py` (`uv.lock` snapshot recorded in `scripts/compare_sizes.json`).
 ```
 
 Selected rows from the driver output at $\Lambda = 1000$ (relative $L_\infty$ errors with the denominators above; for MiniPole and MiniPoleDLR, $\mathrm{err}_{\mathrm{i}\nu}^\mathrm{cnt}$ restricts the numerator to the contour domain $m \le n_\mathrm{max}$ while keeping the same denominator $\|G(\mathrm{i}\nu)\|_\infty$):

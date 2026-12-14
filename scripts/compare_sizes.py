@@ -9,8 +9,12 @@ frequency i*nu) for one shared fermionic test Green's function.
 Exact command line (pinned via uv.lock):
     uv run --frozen python scripts/compare_sizes.py
 
+To verify that the locked environment and benchmark numbers still match the
+committed scripts/compare_sizes.json without modifying tracked files:
+    uv run --frozen python scripts/compare_sizes.py --check
+
 To run without modifying tracked files (e.g., on a scratch copy):
-    uv run --frozen python scripts/compare_sizes.py --output-fig /tmp/error_vs_size.png
+    uv run --frozen python scripts/compare_sizes.py --output-fig /tmp/error_vs_size.png --output-json /tmp/compare_sizes.json
 """
 
 from __future__ import annotations
@@ -34,6 +38,8 @@ with warnings.catch_warnings():
     import pydlr
 
 import sparse_ir
+# mini-pole 0.7 imports kneed at runtime without declaring it in wheel metadata;
+# kneed is therefore pinned explicitly in pyproject.toml / uv.lock.
 from mini_pole import MiniPole, MiniPoleDLR
 
 
@@ -536,9 +542,22 @@ def make_figure(data: dict, output_path: pathlib.Path) -> None:
         r"Relative $L_\infty$ error ($\|G_\mathrm{approx} - G\|_\infty / \|G\|_\infty$)"
     )
 
+    all_sizes = [r["size"] for _, rows, _ in series for r in rows]
+    all_errs = [
+        val
+        for _, rows, _ in series
+        for r in rows
+        for val in (r["err_tau"], r["err_iv"])
+        if val > 0.0
+    ]
+    x_max = max(all_sizes)
+    x_pad = max(2, int(np.ceil(0.05 * x_max)))
+    y_min = min(all_errs)
+    y_max = max(all_errs)
+
     for ax in (ax_tau, ax_iv):
-        ax.set_xlim(0, 72)
-        ax.set_ylim(2e-15, 2.0)
+        ax.set_xlim(0, x_max + x_pad)
+        ax.set_ylim(y_min / 3.5, y_max * 7.0)
         ax.grid(True, which="major", linestyle="-", linewidth=0.5, alpha=0.35)
         ax.grid(True, which="minor", linestyle=":", linewidth=0.4, alpha=0.2)
         ax.spines["top"].set_visible(False)
@@ -659,6 +678,61 @@ def print_report(data: dict) -> None:
         )
 
 
+def check_against_json(data: dict, reference_path: pathlib.Path) -> list[str]:
+    """Compare live benchmark output against a committed JSON snapshot."""
+    if not reference_path.exists():
+        return [f"reference JSON not found: {reference_path}"]
+    ref = json.loads(reference_path.read_text())
+    diffs: list[str] = []
+
+    if data.get("versions") != ref.get("versions"):
+        diffs.append(
+            f"versions mismatch:\n  actual:   {data.get('versions')}\n  expected: {ref.get('versions')}"
+        )
+
+    def _compare(actual, expected, path: str) -> None:
+        if type(actual) is not type(expected):
+            if isinstance(actual, (int, float)) and isinstance(expected, (int, float)):
+                if not np.isclose(actual, expected, rtol=1e-9, atol=1e-15):
+                    diffs.append(f"{path}: {actual!r} != {expected!r}")
+                return
+            diffs.append(f"{path}: type {type(actual).__name__} != {type(expected).__name__}")
+            return
+        if isinstance(actual, dict):
+            if set(actual.keys()) != set(expected.keys()):
+                diffs.append(f"{path}: keys {sorted(actual.keys())} != {sorted(expected.keys())}")
+                return
+            for k in actual:
+                _compare(actual[k], expected[k], f"{path}.{k}")
+        elif isinstance(actual, list):
+            if len(actual) != len(expected):
+                diffs.append(f"{path}: len {len(actual)} != {len(expected)}")
+                return
+            for i, (a_item, e_item) in enumerate(zip(actual, expected)):
+                _compare(a_item, e_item, f"{path}[{i}]")
+        elif isinstance(actual, float):
+            if not np.isclose(actual, expected, rtol=1e-9, atol=1e-15):
+                diffs.append(f"{path}: {actual!r} != {expected!r}")
+        elif actual != expected:
+            diffs.append(f"{path}: {actual!r} != {expected!r}")
+
+    for key in (
+        "command",
+        "parameters",
+        "ir_tau_fit",
+        "ir_iv_fit",
+        "ir_dlr_tau_fit",
+        "pydlr_tau_fit",
+        "pydlr_iv_fit",
+        "minipole_direct",
+        "minipole_dlr",
+        "multi_lambda",
+    ):
+        _compare(data.get(key), ref.get(key), key)
+
+    return diffs
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     repo_root = pathlib.Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description=__doc__)
@@ -671,13 +745,23 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--output-json",
         type=pathlib.Path,
-        default=None,
-        help="Optional path to dump all numerical results as JSON.",
+        default=repo_root / "scripts" / "compare_sizes.json",
+        help="Path to dump all numerical results as JSON.",
     )
     parser.add_argument(
         "--no-fig",
         action="store_true",
-        help="Print tables only without writing a figure.",
+        help="Skip writing the PNG figure.",
+    )
+    parser.add_argument(
+        "--no-json",
+        action="store_true",
+        help="Skip writing the JSON snapshot.",
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Verify versions and numbers against --output-json without writing files.",
     )
     return parser.parse_args(argv)
 
@@ -686,10 +770,19 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     data = run_main_benchmark()
     print_report(data)
+    if args.check:
+        diffs = check_against_json(data, args.output_json)
+        if diffs:
+            print(f"\nCHECK FAILED against {args.output_json}:", file=sys.stderr)
+            for msg in diffs:
+                print(f"  - {msg}", file=sys.stderr)
+            return 1
+        print(f"\nCHECK PASSED: versions and results match {args.output_json}")
+        return 0
     if not args.no_fig:
         make_figure(data, args.output_fig)
         print(f"\nWrote figure to {args.output_fig}")
-    if args.output_json is not None:
+    if not args.no_json:
         args.output_json.parent.mkdir(parents=True, exist_ok=True)
         args.output_json.write_text(json.dumps(data, indent=2) + "\n")
         print(f"Wrote JSON results to {args.output_json}")
