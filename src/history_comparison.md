@@ -187,7 +187,7 @@ All numbers (recorded in `scripts/compare_sizes.json`) and the figure below are 
 uv run --frozen python scripts/compare_sizes.py
 ```
 
-Running `uv run --frozen python scripts/compare_sizes.py --check` re-runs the benchmark without modifying tracked files and verifies that both package versions and achieved errors match `scripts/compare_sizes.json`.
+Running `uv run --frozen python scripts/compare_sizes.py --check` re-runs the benchmark without modifying tracked files and requires identical package versions, exact sizes, and tight agreement in achieved errors with `scripts/compare_sizes.json`, so it can also exit nonzero with the same `uv.lock` on a different BLAS/LAPACK library or CPU architecture, such as a Linux x86_64 OpenBLAS run that selects slightly different pivoted-QR (`pydlr`) or ESPRIT (`mini-pole`) sizes.
 The committed numbers in `scripts/compare_sizes.json` (and the figure and tables below) come from the macOS arm64 run of `scripts/compare_sizes.py`; exact pivoted-QR (`pydlr`) and ESPRIT (`mini-pole`) sizes and achieved errors shift slightly with BLAS/LAPACK library and CPU architecture (typically by $\pm 1$ pole/rank while preserving the same qualitative curves and order-of-magnitude errors).
 
 **Shared test problem and evaluation protocol.**
